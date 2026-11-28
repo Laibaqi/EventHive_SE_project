@@ -101,6 +101,13 @@
 .eh-pill--published { background: var(--eh-ok-bg); color: var(--eh-ok); border-color: var(--eh-ok); }
 .eh-pill--draft { background: #f3f4f6; color: var(--eh-muted); border-color: var(--eh-muted); }
 
+/* ticket lists on the attendee dashboard */
+.eh-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.eh-list__item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--eh-line); }
+.eh-list__item:first-child { border-top: 0; }
+.eh-list__title { font-weight: 600; color: var(--eh-text); }
+.eh-list__meta { margin: 2px 0 0; font-size: 14px; }
+
 /* phones (NFR-18: 360px and up) */
 @media (max-width: 560px) {
   .eh-card { padding: 22px 16px; }

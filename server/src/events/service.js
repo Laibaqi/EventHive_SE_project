@@ -147,7 +147,24 @@ function createEventService({ db, audit, ACTIONS, now = () => new Date() }) {
         venue: idAndName,
       },
     });
-    return { status: 200, body: { events } };
+    const counts = await ticketCounts(events.map((e) => e.id));
+    return {
+      status: 200,
+      body: { events: events.map((e) => ({ ...e, ...(counts.get(e.id) || { ticketsSold: 0, checkedIn: 0 }) })) },
+    };
+  }
+
+  // Laiba (organizer dashboard, CHCK-04): tickets sold (BOOKED) and checked in per event.
+  async function ticketCounts(eventIds) {
+    const counts = new Map();
+    if (!eventIds.length) return counts;
+    const group = (where) =>
+      db.ticket.groupBy({ by: ['eventId'], where: { eventId: { in: eventIds }, ...where }, _count: { _all: true } });
+    const [sold, came] = await Promise.all([group({ status: 'BOOKED' }), group({ checkedInAt: { not: null } })]);
+    for (const id of eventIds) counts.set(id, { ticketsSold: 0, checkedIn: 0 });
+    for (const row of sold) counts.get(row.eventId).ticketsSold = row._count._all;
+    for (const row of came) counts.get(row.eventId).checkedIn = row._count._all;
+    return counts;
   }
 
   // GET /api/events/:id: published events are public; a draft is shown only to its owner.
