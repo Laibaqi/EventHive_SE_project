@@ -5,6 +5,7 @@
 //   PATCH /api/events/:id          owner: save changes                    -> 200 { event }
 //   POST  /api/events/:id/publish  owner: full check, then PUBLISHED      -> 200 { event }
 //   GET   /api/events/:id          public if published; drafts owner-only -> 200 { event }
+//   GET   /api/events/:id/attendees  owner: attendee list + "12 / 40" totals (Sprint 2) -> 200
 //
 // Errors are always { error, field }. The logic is in src/events/service.js.
 
@@ -12,6 +13,7 @@ const express = require('express');
 const { HttpError } = require('../auth/errors');
 const { parseEventId } = require('../events/input');
 const { handle, organizerOnly, optionalAuth, live } = require('../events/http');
+const checkinService = require('../checkin/live');
 
 const router = express.Router();
 const events = () => live().events;
@@ -27,6 +29,7 @@ router.post('/', organizerOnly, handle((req) => events().create(req.user, req.bo
 router.get('/mine', organizerOnly, handle((req) => events().listMine(req.user)));
 router.patch('/:id', organizerOnly, handle((req) => events().update(req.user, eventId(req), req.body)));
 router.post('/:id/publish', organizerOnly, handle((req) => events().publish(req.user, eventId(req))));
+router.get('/:id/attendees', organizerOnly, handle((req) => checkinService().listAttendees(req.user, eventId(req))));
 router.get('/:id', optionalAuth, handle((req) => events().getOne(req.user || null, eventId(req))));
 
 module.exports = router;

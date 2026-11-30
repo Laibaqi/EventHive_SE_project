@@ -28,6 +28,10 @@ beforeEach(() => {
     tickets,
     findEvent: async (id) => (id === 7 ? { ...EVENT } : id === 8 ? { ...EVENT, id: 8 } : null),
     findTicket: async (id) => (tickets[id] ? { ...tickets[id] } : null),
+    listAttendees: async (eventId) =>
+      Object.values(tickets)
+        .filter((t) => t.eventId === eventId && t.usable)
+        .map(({ id, holderName, tier, checkedInAt }) => ({ id, holderName, tier, checkedInAt })),
     markCheckedIn: async (id, at) => {
       if (tickets[id].checkedInAt) return false;
       tickets[id].checkedInAt = at;
@@ -117,4 +121,28 @@ test('check-in only on the event day: the day before and after the end are refus
 test('window: opens at midnight Pakistan time on the event day', () => {
   assert.equal(checkWindow(EVENT, new Date('2026-11-25T23:59:00+05:00')).error, 'Check-in opens on the day of the event');
   assert.equal(checkWindow(EVENT, new Date('2026-11-26T00:00:00+05:00')), null);
+});
+
+// ---------- Attendee list (TC-ATT-05) ----------
+
+test('TC-ATT-05: attendee list shows booked attendees and a correct "checked in / total" count', async () => {
+  store.tickets[14] = { id: 14, eventId: 7, checkedInAt: null, usable: true, holderName: 'Hina', tier: 'STUDENT' };
+  await service.checkIn(HIRA, { eventId: 7, token: qr(12) });
+
+  const { status, body } = await service.listAttendees(HIRA, 7);
+  assert.equal(status, 200);
+  assert.deepEqual(body.totals, { checkedIn: 1, total: 2 }); // ticket 13 is cancelled, ticket 20 is another event
+  assert.deepEqual(body.attendees.map((a) => [a.holderName, Boolean(a.checkedInAt)]), [['Ali Raza', true], ['Hina', false]]);
+});
+
+test('attendee list: only the event owner (403), and a missing event is 404', async () => {
+  assert.equal((await refused(() => service.listAttendees(BILAL, 7))).status, 403);
+  assert.equal((await refused(() => service.listAttendees(HIRA, 55))).status, 404);
+});
+
+test('attendee list: an event with no tickets gives 0 / 0', async () => {
+  for (const id of Object.keys(store.tickets)) delete store.tickets[id];
+  const { body } = await service.listAttendees(HIRA, 7);
+  assert.deepEqual(body.totals, { checkedIn: 0, total: 0 });
+  assert.deepEqual(body.attendees, []);
 });

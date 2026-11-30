@@ -24,6 +24,7 @@ import MyEvents from './pages/events/MyEvents';
 import EventDetails from './pages/events/EventDetails';
 import EditEvent from './pages/events/EditEvent';
 import ScannerPage from './pages/checkin/ScannerPage';
+import AttendeesPage from './pages/checkin/AttendeesPage';
 // Hamza
 import CalendarPage from './pages/calendar/CalendarPage';
 import NotFound from './pages/NotFound';
@@ -117,6 +118,16 @@ export default function App() {
           element={
             <ProtectedRoute roles={['ORGANIZER']}>
               <ScannerPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Ushna: attendee list (Sprint 2) */}
+        <Route
+          path="/events/:id/attendees"
+          element={
+            <ProtectedRoute roles={['ORGANIZER']}>
+              <AttendeesPage />
             </ProtectedRoute>
           }
         />

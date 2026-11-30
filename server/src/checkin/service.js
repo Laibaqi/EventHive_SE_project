@@ -63,7 +63,26 @@ function createCheckinService({ store, audit, ACTIONS, verifyTicket, qrMessage, 
     };
   }
 
-  return { checkIn };
+  // GET /api/events/:id/attendees: the event's booked attendees and the "12 / 40 checked in" totals.
+  async function listAttendees(user, eventId) {
+    const event = await store.findEvent(eventId);
+    if (!event) throw new HttpError(404, 'Event not found', null);
+    if (event.organizerId !== user.id) {
+      throw new HttpError(403, "Only this event's organizer can see its attendees", null);
+    }
+    const attendees = await store.listAttendees(eventId);
+    const checkedIn = attendees.filter((a) => a.checkedInAt).length;
+    return {
+      status: 200,
+      body: {
+        event: { id: event.id, title: event.title, startAt: event.startAt, endAt: event.endAt },
+        attendees,
+        totals: { checkedIn, total: attendees.length },
+      },
+    };
+  }
+
+  return { checkIn, listAttendees };
 }
 
 module.exports = { createCheckinService };

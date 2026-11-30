@@ -177,7 +177,9 @@ export default function ScannerPage() {
         </div>
       </form>
 
-      <p className="muted checkin-count">Checked in on this device: {count}</p>
+      <p className="muted checkin-count">
+        Checked in on this device: {count} · <Link to={`/events/${event.id}/attendees`}>See attendee list</Link>
+      </p>
     </section>
   );
 }

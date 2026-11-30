@@ -36,6 +36,23 @@ module.exports = {
     };
   },
 
+  // Booked tickets for one event, A to Z by buyer name:
+  // [{ id, holderName, holderEmail, tier, checkedInAt }]
+  listAttendees: async (eventId) => {
+    const rows = await prisma().ticket.findMany({
+      where: { eventId, status: USABLE_STATUS },
+      include: { user: { select: { name: true, email: true } }, tier: { select: { type: true } } },
+      orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
+    });
+    return rows.map((t) => ({
+      id: t.id,
+      holderName: t.user ? t.user.name : null,
+      holderEmail: t.user ? t.user.email : null,
+      tier: t.tier ? t.tier.type : null,
+      checkedInAt: t.checkedInAt,
+    }));
+  },
+
   // Marks the ticket used ONLY if nobody has yet (atomic, so two quick scans can't both pass).
   // Returns true if this call did the check-in.
   markCheckedIn: async (id, at) => {

@@ -118,3 +118,109 @@
 .checkin-count {
   text-align: center;
 }
+
+/* ---------- Attendee list ---------- */
+
+.attendees {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.attendees-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.attendees-header h1 {
+  margin: 4px 0 0;
+}
+
+.attendees-count {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.attendees-count strong {
+  font-size: 2rem;
+  color: var(--primary);
+}
+
+.attendees-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.attendees-filter {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  cursor: pointer;
+}
+
+.attendees-filter.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.attendees-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.attendees-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.attendees-row:last-child {
+  border-bottom: none;
+}
+
+.attendees-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.attendees-tier {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.attendees-status {
+  white-space: nowrap;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.attendees-status.in {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.attendees-status.out {
+  background: var(--bg);
+  color: var(--muted);
+}
