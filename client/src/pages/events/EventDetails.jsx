@@ -49,9 +49,16 @@ export default function EventDetails() {
           <h1>{event.title || 'Untitled event'}</h1>
         </div>
         {isOwner && (
-          <Link to={`/events/${event.id}/edit`} className="button">
-            Edit
-          </Link>
+          <div className="event-actions">
+            {!isDraft && (
+              <Link to={`/events/${event.id}/checkin`} className="event-button-secondary">
+                Check-in
+              </Link>
+            )}
+            <Link to={`/events/${event.id}/edit`} className="button">
+              Edit
+            </Link>
+          </div>
         )}
       </header>
 

@@ -23,6 +23,7 @@ import CreateEvent from './pages/events/CreateEvent';
 import MyEvents from './pages/events/MyEvents';
 import EventDetails from './pages/events/EventDetails';
 import EditEvent from './pages/events/EditEvent';
+import ScannerPage from './pages/checkin/ScannerPage';
 // Hamza
 import CalendarPage from './pages/calendar/CalendarPage';
 import NotFound from './pages/NotFound';
@@ -110,6 +111,16 @@ export default function App() {
         />
 
         {/* Hamza: calendar (public) and 404 */}
+        {/* Ushna: check-in scanner (Sprint 2) */}
+        <Route
+          path="/events/:id/checkin"
+          element={
+            <ProtectedRoute roles={['ORGANIZER']}>
+              <ScannerPage />
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
