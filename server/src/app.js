@@ -7,6 +7,7 @@ const eventRoutes = require('./routes/events');
 const calendarRoutes = require('./routes/calendar');
 const lookupRoutes = require('./routes/lookups');
 const venueRoutes = require('./routes/venues');
+const checkinRoutes = require('./routes/checkin');
 const errorHandler = require('./middleware/error');
 
 const app = express();
@@ -25,6 +26,7 @@ app.use('/api/events', eventRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/lookups', lookupRoutes);
 app.use('/api/venues', venueRoutes);
+app.use('/api/checkin', checkinRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found', field: null }));
 app.use(errorHandler);

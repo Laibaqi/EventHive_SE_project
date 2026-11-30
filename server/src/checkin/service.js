@@ -1,0 +1,69 @@
+// Ushna: QR check-in (CHCK-01, CHCK-03, CHCK-04). Sprint 2.
+// The database (store), audit() and verifyTicket() are passed in, so tests can use fakes.
+// Returns { status, body } or throws an HttpError (sent as { error, field }).
+
+const { HttpError } = require('../auth/errors');
+const { parseEventId } = require('../events/input');
+const { checkWindow } = require('./window');
+
+const TIME = new Intl.DateTimeFormat('en-PK', {
+  timeZone: 'Asia/Karachi',
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+function createCheckinService({ store, audit, ACTIONS, verifyTicket, qrMessage, now = () => new Date() }) {
+  // POST /api/checkin { eventId, token }
+  async function checkIn(user, body) {
+    const b = body && typeof body === 'object' ? body : {};
+
+    // 1. The event, and it must be this organizer's own event.
+    const eventId = parseEventId(String(b.eventId ?? ''));
+    if (!eventId) throw new HttpError(400, 'Choose the event you are checking in for', 'eventId');
+    const event = await store.findEvent(eventId);
+    if (!event) throw new HttpError(404, 'Event not found', 'eventId');
+    if (event.organizerId !== user.id) {
+      throw new HttpError(403, "Only this event's organizer can check people in", null);
+    }
+
+    // 2. The QR code: real EventHive signature, and for THIS event.
+    const result = verifyTicket(b.token, { eventId });
+    if (!result.ok) throw new HttpError(400, qrMessage(result), 'token');
+
+    // 3. The ticket in the database.
+    const ticket = await store.findTicket(result.ticketId);
+    if (!ticket || ticket.eventId !== eventId) throw new HttpError(404, 'Ticket not found', 'token');
+    if (!ticket.usable) throw new HttpError(400, 'This ticket is not valid (cancelled or not paid)', 'token');
+
+    // 4. Only during the check-in window (the event day).
+    const closed = checkWindow(event, now());
+    if (closed) throw new HttpError(400, closed.error, null);
+
+    // 5. Only once. Checked first for a friendly message, then atomically in the database.
+    const already = (at) =>
+      new HttpError(409, `Already checked in at ${TIME.format(new Date(at))}`, 'token');
+    if (ticket.checkedInAt) throw already(ticket.checkedInAt);
+
+    const at = now();
+    const done = await store.markCheckedIn(ticket.id, at);
+    if (!done) {
+      const fresh = await store.findTicket(ticket.id); // someone else scanned it a moment ago
+      throw already(fresh ? fresh.checkedInAt : at);
+    }
+
+    await audit(user.id, ACTIONS.CHECKED_IN, 'Ticket', ticket.id, { eventId });
+    return {
+      status: 200,
+      body: {
+        checkedIn: true,
+        ticket: { id: ticket.id, holderName: ticket.holderName, tier: ticket.tier, checkedInAt: at },
+      },
+    };
+  }
+
+  return { checkIn };
+}
+
+module.exports = { createCheckinService };
