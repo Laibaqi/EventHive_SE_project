@@ -18,6 +18,8 @@ import AdminDashboard from './pages/dashboard/AdminDashboard';
 import ForgotPassword from './pages/password/ForgotPassword';
 import ResetPassword from './pages/password/ResetPassword';
 import ChangePassword from './pages/password/ChangePassword';
+import CertificateDownload from './pages/certificates/CertificateDownload';
+import VerifyCertificate from './pages/certificates/VerifyCertificate';
 // Ushna
 import CreateEvent from './pages/events/CreateEvent';
 import MyEvents from './pages/events/MyEvents';
@@ -81,6 +83,18 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Zain: certificates. Downloading needs login; verifying is public (anyone can check a code). */}
+        <Route
+          path="/certificates/:ticketId"
+          element={
+            <ProtectedRoute>
+              <CertificateDownload />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/verify" element={<VerifyCertificate />} />
+        <Route path="/verify/:code" element={<VerifyCertificate />} />
 
         {/* Ushna: events. React Router matches /events/new before /events/:id on its own. */}
         <Route

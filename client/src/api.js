@@ -4,6 +4,7 @@
 //   import { api } from '../api';
 //   const data = await api.get('/api/calendar?month=2026-11');
 //   const data = await api.post('/api/auth/login', { email, password });
+//   const pdf = await api.getBlob('/api/certificates/12');   // a file, as a Blob
 //
 // On an error reply it throws an ApiError with the server's { error, field },
 // so a form can show the message under the right input:
@@ -39,7 +40,8 @@ async function readJson(response) {
   }
 }
 
-async function request(method, path, body) {
+// as = 'blob' is for downloading a file (e.g. a PDF); an error reply is still read as { error, field }.
+async function request(method, path, body, as = 'json') {
   const token = getToken();
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -56,7 +58,7 @@ async function request(method, path, body) {
     throw new ApiError(0, "Can't reach the server. Check your connection and try again.", null);
   }
 
-  const data = await readJson(response);
+  const data = as === 'blob' && response.ok ? await response.blob() : await readJson(response);
   if (response.ok) return data;
 
   if (response.status === 401 && token) {
@@ -71,6 +73,7 @@ async function request(method, path, body) {
 
 export const api = {
   get: (path) => request('GET', path),
+  getBlob: (path) => request('GET', path, undefined, 'blob'),
   post: (path, body) => request('POST', path, body),
   patch: (path, body) => request('PATCH', path, body),
   delete: (path) => request('DELETE', path),
