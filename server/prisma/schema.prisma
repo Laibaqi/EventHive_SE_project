@@ -1,4 +1,4 @@
-// EventHive database schema (Sprint 1). Prisma 7 + PostgreSQL.
+// EventHive database schema (Sprint 2). Prisma 7 + PostgreSQL.
 // The database address is in prisma.config.ts (Prisma 7 rule), not here.
 // All times are stored in UTC (timestamptz) and shown in PKT by the app.
 
@@ -37,6 +37,7 @@ model User {
   auditLogs AuditLog[]
   events    Event[]   @relation("OrganizerEvents")
   venues    Venue[]
+  tickets   Ticket[] // STEP 1 (Huzaifa)
 }
 
 // ---------- OTP codes and activity log (Alishah) ----------
@@ -94,16 +95,28 @@ model Genre {
   events Event[]
 }
 
+// ---------- Venue type (client change request CR-01, Sprint 1 change) ----------
+enum VenueType {
+  INDOOR
+  OUTDOOR
+  ONLINE
+  AUDITORIUM
+  HALL
+  CONFERENCE_ROOM
+  OPEN_GROUND
+}
+
 model Venue {
-  id           Int      @id @default(autoincrement())
+  id           Int       @id @default(autoincrement())
   name         String
   address      String
   cityId       Int
-  city         City     @relation(fields: [cityId], references: [id])
+  city         City      @relation(fields: [cityId], references: [id])
+  type         VenueType @default(INDOOR) // STEP 2 (CR-01)
   contactEmail String?
   createdById  Int?
-  createdBy    User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  createdBy    User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
 
   events Event[]
 
@@ -137,7 +150,8 @@ model Event {
   createdAt   DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
 
-  tiers TicketTier[]
+  tiers   TicketTier[]
+  tickets Ticket[] // STEP 1 (Huzaifa)
 
   @@index([status, startAt])
   @@index([cityId])
@@ -159,5 +173,51 @@ model TicketTier {
   price   Int // whole PKR, 0 = free; Special Guest is always 0
   limit   Int? // optional; all limits together <= capacity
 
+  tickets Ticket[] // STEP 1 (Huzaifa)
+
   @@unique([eventId, type])
+}
+
+// ---------- Tickets and payments (Huzaifa, Sprint 2) ----------
+
+enum TicketStatus {
+  PENDING
+  BOOKED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+model Ticket {
+  id             Int          @id @default(autoincrement())
+  eventId        Int
+  event          Event        @relation(fields: [eventId], references: [id])
+  tierId         Int
+  tier           TicketTier   @relation(fields: [tierId], references: [id])
+  userId         Int
+  user           User         @relation(fields: [userId], references: [id])
+  status         TicketStatus @default(BOOKED)
+  qrToken        String?      @unique
+  checkedInAt    DateTime?    @db.Timestamptz(3)
+  reminderSentAt DateTime?    @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  payment        Payment?
+
+  @@unique([userId, eventId])
+  @@index([eventId])
+  @@index([tierId])
+}
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  ticketId  Int           @unique
+  ticket    Ticket        @relation(fields: [ticketId], references: [id])
+  amount    Int
+  status    PaymentStatus @default(PENDING)
+  reference String
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
 }

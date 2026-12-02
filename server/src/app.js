@@ -7,7 +7,11 @@ const eventRoutes = require('./routes/events');
 const calendarRoutes = require('./routes/calendar');
 const lookupRoutes = require('./routes/lookups');
 const venueRoutes = require('./routes/venues');
+<<<<<<< HEAD
 const checkinRoutes = require('./routes/checkin');
+=======
+const ticketRoutes = require('./routes/tickets');
+>>>>>>> origin/main
 const errorHandler = require('./middleware/error');
 
 const app = express();
@@ -22,6 +26,9 @@ app.use(express.json({ limit: '100kb' }));
 app.get('/health', (req, res) => res.json({ ok: true }));
 
 app.use('/api/auth', authRoutes);
+// Ticket routes define their own full paths (/events/:id/tickets, /tickets/mine, /tickets/:id/pay),
+// so they are mounted at /api, before /api/events.
+app.use('/api', ticketRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/lookups', lookupRoutes);

@@ -16,6 +16,7 @@ function fakeDb() {
   const s = {
     events: [],
     tiers: [],
+    tickets: [],
     audits: [],
     cities: [{ id: 1, name: 'Karachi', active: true }, { id: 2, name: 'Lahore', active: true }, { id: 5, name: 'Quetta', active: false }],
     genres: [{ id: 1, name: 'Music', retired: false }, { id: 9, name: 'Old', retired: true }],
@@ -45,6 +46,17 @@ function fakeDb() {
       async update({ where, data }) { const e = byId(s.events, where.id); Object.assign(e, data); return { ...e }; },
       async findMany({ where }) {
         return s.events.filter((e) => e.organizerId === where.organizerId).sort((a, b) => b.createdAt - a.createdAt).map(full);
+      },
+    },
+    ticket: {
+      // Enough of Prisma's groupBy for the organizer dashboard counts.
+      async groupBy({ where }) {
+        const rows = s.tickets.filter((t) => where.eventId.in.includes(t.eventId)
+          && (where.status === undefined || t.status === where.status)
+          && (where.checkedInAt === undefined || t.checkedInAt !== null));
+        const byEvent = new Map();
+        for (const t of rows) byEvent.set(t.eventId, (byEvent.get(t.eventId) || 0) + 1);
+        return [...byEvent].map(([eventId, n]) => ({ eventId, _count: { _all: n } }));
       },
     },
     ticketTier: {
@@ -260,6 +272,26 @@ test('my events lists only my own, newest first', async () => {
   await events.create(HIRA, { title: 'Second one' });
   const { body } = await events.listMine(HIRA);
   assert.deepEqual(body.events.map((e) => e.title), ['Second one', 'First one']);
+});
+
+test('TC-DASH-02 my events include tickets sold (booked only) and how many checked in', async () => {
+  const a = (await events.create(HIRA, { title: 'With tickets' })).body.event;
+  const b = (await events.create(HIRA, { title: 'No tickets' })).body.event;
+  const seen = new Date('2026-12-01T18:05:00+05:00');
+  db.s.tickets.push(
+    { eventId: a.id, status: 'BOOKED', checkedInAt: seen },
+    { eventId: a.id, status: 'BOOKED', checkedInAt: null },
+    { eventId: a.id, status: 'PENDING', checkedInAt: null }, // not paid yet: not sold
+    { eventId: a.id, status: 'CANCELLED', checkedInAt: null },
+    { eventId: 999, status: 'BOOKED', checkedInAt: null }, // someone else's event
+  );
+  const { body } = await events.listMine(HIRA);
+  const byTitle = Object.fromEntries(body.events.map((e) => [e.title, e]));
+  assert.equal(byTitle['With tickets'].ticketsSold, 2);
+  assert.equal(byTitle['With tickets'].checkedIn, 1);
+  assert.equal(byTitle['No tickets'].ticketsSold, 0);
+  assert.equal(byTitle['No tickets'].checkedIn, 0);
+  assert.ok(b.id);
 });
 
 // ---------- Lookups and venues ----------

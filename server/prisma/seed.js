@@ -10,16 +10,16 @@ const CITIES = ['Karachi', 'Lahore', 'Islamabad'];
 const GENRES = ['Tech', 'Music', 'Food', 'Sports', 'Workshop'];
 const VENUES = {
   Karachi: [
-    { name: 'Expo Centre Karachi', address: 'University Road, Gulshan-e-Iqbal' },
-    { name: 'IBA City Campus Auditorium', address: 'Garden Road, Saddar' },
+    { name: 'Expo Centre Karachi', address: 'University Road, Gulshan-e-Iqbal', type: 'HALL' },
+    { name: 'IBA City Campus Auditorium', address: 'Garden Road, Saddar', type: 'AUDITORIUM' },
   ],
   Lahore: [
-    { name: 'Alhamra Arts Council', address: 'The Mall, Lahore' },
-    { name: 'Expo Centre Lahore', address: 'Johar Town, Lahore' },
+    { name: 'Alhamra Arts Council', address: 'The Mall, Lahore', type: 'HALL' },
+    { name: 'Expo Centre Lahore', address: 'Johar Town, Lahore', type: 'HALL' },
   ],
   Islamabad: [
-    { name: 'Pak-China Friendship Centre', address: 'Garden Avenue, Shakarparian' },
-    { name: 'NUST Seecs Auditorium', address: 'H-12, Islamabad' },
+    { name: 'Pak-China Friendship Centre', address: 'Garden Avenue, Shakarparian', type: 'HALL' },
+    { name: 'NUST Seecs Auditorium', address: 'H-12, Islamabad', type: 'AUDITORIUM' },
   ],
 };
 const USERS = [
@@ -49,7 +49,12 @@ async function main() {
   for (const [cityName, list] of Object.entries(VENUES)) {
     for (const v of list) {
       const found = await prisma.venue.findFirst({ where: { name: v.name, cityId: cities[cityName].id } });
-      venues[v.name] = found || (await prisma.venue.create({ data: { ...v, cityId: cities[cityName].id } }));
+      if (found && found.type !== v.type) {
+        // Venues seeded before venue types existed got the default (INDOOR): set the real type.
+        venues[v.name] = await prisma.venue.update({ where: { id: found.id }, data: { type: v.type } });
+      } else {
+        venues[v.name] = found || (await prisma.venue.create({ data: { ...v, cityId: cities[cityName].id } }));
+      }
     }
   }
 

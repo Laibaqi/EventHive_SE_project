@@ -1,5 +1,6 @@
-// Laiba: organizer dashboard (W-05, AUTH-08).
+// Laiba: organizer dashboard (W-05, AUTH-08, CHCK-04).
 // "Create event" button + the organizer's events from Ushna's GET /api/events/mine.
+// Sprint 2: tickets sold and checked-in count per event, once the server sends them.
 // Unverified organizers see the banner and a greyed Create button (AUTH-05).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -7,12 +8,14 @@ import { api } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import VerifyBanner from '../../components/VerifyBanner';
 import { formatPKT } from '../../lib/authRules';
+import { eventCounts } from '../../lib/dashboardData';
 import '../../styles/auth.css';
 
 const STATUS_LABEL = { DRAFT: 'Draft', PUBLISHED: 'Published' };
 
 // Ushna's reply shape isn't fixed yet: accept [..] or { events: [..] }.
 const toList = (data) => (Array.isArray(data) ? data : (data && data.events) || []);
+const dash = (n) => (n === null ? '–' : n);
 const cityOf = (e) => (e.city && e.city.name) || e.cityName || (e.venue && e.venue.city && e.venue.city.name) || '–';
 
 export default function OrganizerDashboard() {
@@ -32,6 +35,8 @@ export default function OrganizerDashboard() {
   }, []);
 
   const verified = Boolean(user && user.emailVerified);
+  // Sold / Checked in columns appear once the server sends the counts (Sprint 2).
+  const showCounts = Boolean(events && events.some((e) => eventCounts(e).sold !== null));
 
   return (
     <section className="eh-page">
@@ -76,6 +81,8 @@ export default function OrganizerDashboard() {
                 <th scope="col">Date (PKT)</th>
                 <th scope="col">City</th>
                 <th scope="col">Status</th>
+                {showCounts && <th scope="col">Sold</th>}
+                {showCounts && <th scope="col">Checked in</th>}
                 <th scope="col">Actions</th>
               </tr>
             </thead>
@@ -90,6 +97,8 @@ export default function OrganizerDashboard() {
                       {STATUS_LABEL[e.status] || e.status}
                     </span>
                   </td>
+                  {showCounts && <td data-label="Sold">{dash(eventCounts(e).sold)}</td>}
+                  {showCounts && <td data-label="Checked in">{dash(eventCounts(e).checkedIn)}</td>}
                   <td data-label="Actions">
                     <span className="eh-actions">
                       <Link to={`/events/${e.id}/edit`}>Edit</Link>
