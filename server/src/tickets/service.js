@@ -9,6 +9,7 @@
 
 const { HttpError } = require('../auth/errors');
 const { signTicket } = require('../lib/qr');
+const { certificateLink } = require('../certificates/link');
 
 // A ticket in either of these states holds a seat.
 const ACTIVE = ['PENDING', 'BOOKED'];
@@ -228,7 +229,13 @@ function createTicketService({
         },
       },
     });
-    return { status: 200, body: { tickets } };
+    // Zain: each ticket also says whether its certificate can be downloaded (checked in, event ended).
+    // certificate is { url } when ready, otherwise null. Laiba's dashboard shows the link.
+    const at = now();
+    return {
+      status: 200,
+      body: { tickets: tickets.map((ticket) => ({ ...ticket, certificate: certificateLink(ticket, at) })) },
+    };
   }
 
   return { book, pay, listMine };
