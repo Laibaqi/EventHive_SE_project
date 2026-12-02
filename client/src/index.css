@@ -167,8 +167,9 @@ a {
   color: var(--error);
 }
 
-/* Wider screens: links sit in one row and the menu button is hidden. */
-@media (min-width: 640px) {
+/* Wider screens: links sit in one row and the menu button is hidden.
+   900px, not 640px: the organizer's five links plus name and Logout need about 870px on one line. */
+@media (min-width: 900px) {
   .menu-button {
     display: none;
   }
@@ -183,6 +184,11 @@ a {
     padding: 0;
     border: none;
     box-shadow: none;
+  }
+
+  /* "My events" stays on one line instead of breaking into two. */
+  .nav-links a {
+    white-space: nowrap;
   }
 
   .user-area {

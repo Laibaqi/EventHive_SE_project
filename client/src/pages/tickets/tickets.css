@@ -1,0 +1,292 @@
+/* Hamza: ticket pages (Get tickets on the event page, Checkout, My tickets).
+   Every class starts with "tickets-" so nothing clashes with other pages.
+   Colours come from the variables in index.css. Mobile first: phone styles are the default. */
+
+.tickets-page {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.tickets-back {
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.tickets-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+/* Disabled buttons (while booking or paying) look faded so a second click is clearly not possible. */
+.tickets-section .button:disabled,
+.tickets-page .button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Messages ---------- */
+
+.tickets-note,
+.tickets-error,
+.tickets-success {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+
+.tickets-note {
+  background: #eef2ff;
+}
+
+.tickets-error {
+  border: 1px solid var(--error);
+  background: #fef2f2;
+  color: var(--error);
+}
+
+.tickets-error p {
+  margin: 0 0 8px;
+}
+
+.tickets-success {
+  margin: 0 0 16px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+}
+
+/* ---------- Get tickets (event page) ---------- */
+
+.tickets-tiers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tickets-tier {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tickets-tier:last-child {
+  border-bottom: none;
+}
+
+.tickets-tier-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.tickets-tier-price {
+  white-space: nowrap;
+}
+
+.tickets-book {
+  min-width: 80px;
+  min-height: 40px;
+}
+
+/* ---------- Checkout ---------- */
+
+.tickets-facts {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+
+.tickets-facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.tickets-facts dd {
+  margin: 2px 0 0;
+}
+
+.tickets-total {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.tickets-total dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.tickets-test-note {
+  margin: 16px 0;
+  padding: 10px 12px;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.9rem;
+}
+
+.tickets-pay {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  font-size: 1rem;
+}
+
+/* ---------- My tickets ---------- */
+
+.tickets-group-title {
+  margin: 24px 0 12px;
+  font-size: 1.1rem;
+}
+
+.tickets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tickets-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tickets-event-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tickets-meta {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.tickets-status {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tickets-status-valid {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.tickets-status-pending {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.tickets-status-used {
+  background: #eef2ff;
+  color: var(--primary-dark);
+}
+
+.tickets-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+/* Never wider than the card on small phones. */
+.tickets-qr-code {
+  max-width: 100%;
+  height: auto !important;
+}
+
+.tickets-qr-hint {
+  margin: 0;
+  font-weight: 600;
+}
+
+.tickets-code {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.tickets-code code {
+  color: var(--text);
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.tickets-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tickets-action {
+  flex: 1;
+}
+
+.tickets-button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--primary);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tickets-button-secondary:hover {
+  background: #eef2ff;
+}
+
+.tickets-actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+}
+
+.tickets-empty {
+  text-align: center;
+}
+
+.tickets-empty h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+@media (min-width: 640px) {
+  .tickets-pay {
+    width: auto;
+    min-width: 200px;
+  }
+
+  .tickets-action {
+    flex: none;
+  }
+}
