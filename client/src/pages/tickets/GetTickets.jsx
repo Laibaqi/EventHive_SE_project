@@ -13,7 +13,8 @@ export default function GetTickets({ event, isOwner }) {
   const { user, isLoggedIn } = useAuth();
   const navigate = useNavigate();
 
-  const tiers = sortTiers(event.tiers);
+  // Special Guest tickets are reserved by the organizer for invited guests (REGN-03, W-43), so they're never shown here.
+  const tiers = sortTiers(event.tiers).filter((t) => t.type !== 'SPECIAL_GUEST');
   const isPublished = event.status === 'PUBLISHED';
   const ended = hasEnded(event);
   const canBook = isPublished && !ended && !isOwner;
@@ -106,7 +107,12 @@ export default function GetTickets({ event, isOwner }) {
           You have a ticket waiting for payment. <Link to={`/checkout/${myTicket.id}`}>Pay now</Link>
         </p>
       )}
-      {myTicket && myTicket.status !== 'PENDING' && (
+      {myTicket && myTicket.status === 'CANCELLED' && (
+        <p className="tickets-note">
+          Your ticket for this event was cancelled. <Link to="/tickets">My tickets</Link>
+        </p>
+      )}
+      {myTicket && myTicket.status !== 'PENDING' && myTicket.status !== 'CANCELLED' && (
         <p className="tickets-note">
           You have a ticket for this event. <Link to="/tickets">My tickets</Link>
         </p>
