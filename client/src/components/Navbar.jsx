@@ -1,5 +1,5 @@
 // Top bar: logo, links for the user's role, the user's name and Logout.
-// Below 640px the links fold into a menu button so nothing is cut off on phones.
+// Below 900px the links fold into a menu button so nothing is cut off on phones and small tablets.
 
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -15,12 +15,14 @@ const guestLinks = [
 const roleLinks = {
   ATTENDEE: [
     { to: '/dashboard/attendee', label: 'Dashboard' },
+    { to: '/tickets', label: 'My tickets' },
     { to: '/calendar', label: 'Calendar' },
   ],
   ORGANIZER: [
     { to: '/dashboard/organizer', label: 'Dashboard' },
     { to: '/events/new', label: 'Create event' },
     { to: '/events/mine', label: 'My events' },
+    { to: '/tickets', label: 'My tickets' },
     { to: '/calendar', label: 'Calendar' },
   ],
   ADMIN: [

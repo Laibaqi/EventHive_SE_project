@@ -2,8 +2,9 @@
 // Drafts are only visible to their owner (the API sends 404 to everyone else).
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { TIER_LABELS, formatPrice, formatRange, sortTiers } from './eventFormat';
+import { formatRange } from './eventFormat';
 import { useEvent } from './useEvent';
+import GetTickets from '../tickets/GetTickets';
 import './events.css';
 
 export default function EventDetails() {
@@ -90,21 +91,7 @@ export default function EventDetails() {
         )}
       </section>
 
-      <section className="event-card">
-        <h2>Tickets</h2>
-        {event.tiers.length === 0 ? (
-          <p className="muted">No ticket types yet.</p>
-        ) : (
-          <ul className="event-tickets">
-            {sortTiers(event.tiers).map((tier) => (
-              <li key={tier.id}>
-                <span>{TIER_LABELS[tier.type]}</span>
-                <strong>{formatPrice(tier.price)}</strong>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <GetTickets event={event} isOwner={isOwner} />
     </article>
   );
 }

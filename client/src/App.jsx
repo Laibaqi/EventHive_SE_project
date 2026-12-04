@@ -27,6 +27,8 @@ import EventDetails from './pages/events/EventDetails';
 import EditEvent from './pages/events/EditEvent';
 // Hamza
 import CalendarPage from './pages/calendar/CalendarPage';
+import MyTicketsPage from './pages/tickets/MyTicketsPage';
+import CheckoutPage from './pages/tickets/CheckoutPage';
 import NotFound from './pages/NotFound';
 
 // "/" sends logged-in users to their dashboard and guests to the calendar.
@@ -95,6 +97,24 @@ export default function App() {
         />
         <Route path="/verify" element={<VerifyCertificate />} />
         <Route path="/verify/:code" element={<VerifyCertificate />} />
+
+        {/* Hamza: tickets. Any logged-in role can book (attendees and organizers). */}
+        <Route
+          path="/tickets"
+          element={
+            <ProtectedRoute>
+              <MyTicketsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/checkout/:ticketId"
+          element={
+            <ProtectedRoute>
+              <CheckoutPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Ushna: events. React Router matches /events/new before /events/:id on its own. */}
         <Route
