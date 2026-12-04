@@ -72,6 +72,45 @@
   color: var(--muted);
 }
 
+/* ---------- City and genre filters ---------- */
+
+/* Phones: the two dropdowns side by side, "Clear filters" across the full width below. */
+.calendar-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.calendar-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.calendar-filter select {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-weight: normal;
+}
+
+.calendar-filter select:hover {
+  border-color: var(--primary);
+}
+
+.calendar-clear {
+  grid-column: 1 / -1;
+}
+
 /* ---------- Event chip (used by both views) ---------- */
 
 .calendar-chip {
@@ -231,6 +270,18 @@
 
   .calendar-nav-button {
     flex: none;
+  }
+
+  /* Filters in one row, left-aligned under the header. */
+  .calendar-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .calendar-filter {
+    width: 200px;
   }
 
   .calendar-list {
