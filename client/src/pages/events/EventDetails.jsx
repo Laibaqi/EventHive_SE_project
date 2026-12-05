@@ -2,7 +2,7 @@
 // Drafts are only visible to their owner (the API sends 404 to everyone else).
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { TIER_LABELS, formatPrice, formatRange, sortTiers } from './eventFormat';
+import { TIER_LABELS, VENUE_TYPE_LABELS, formatPrice, formatRange, sortTiers } from './eventFormat';
 import { useEvent } from './useEvent';
 import './events.css';
 
@@ -77,7 +77,12 @@ export default function EventDetails() {
           <h2>Where</h2>
           {event.venue ? (
             <>
-              <p>{event.venue.name}</p>
+              <p>
+                {event.venue.name}
+                {VENUE_TYPE_LABELS[event.venue.type] && (
+                  <span className="event-badge genre event-venue-type">{VENUE_TYPE_LABELS[event.venue.type]}</span>
+                )}
+              </p>
               <p className="muted">
                 {event.venue.address}
                 {event.city ? `, ${event.city.name}` : ''}

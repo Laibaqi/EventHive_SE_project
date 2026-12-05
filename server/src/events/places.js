@@ -6,7 +6,10 @@ const { HttpError } = require('../auth/errors');
 const { parseEventId } = require('./input');
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const VENUE_SELECT = { id: true, name: true, address: true, cityId: true };
+const VENUE_SELECT = { id: true, name: true, address: true, cityId: true, type: true };
+
+// Venue types (CR-01, EVNT-09): the same 7 values as Huzaifa's VenueType enum in schema.prisma.
+const VENUE_TYPES = ['INDOOR', 'OUTDOOR', 'ONLINE', 'AUDITORIUM', 'HALL', 'CONFERENCE_ROOM', 'OPEN_GROUND'];
 
 function text(value, label, max, field) {
   const v = typeof value === 'string' ? value.trim() : '';
@@ -39,6 +42,11 @@ function createPlacesService({ db, audit, ACTIONS }) {
     const name = text(b.name, 'Venue name', 100, 'name');
     const address = text(b.address, 'Address', 200, 'address');
 
+    // Type is required (no default for new venues), and must be one of the 7 allowed values.
+    if (b.type === undefined || b.type === null || b.type === '') throw new HttpError(400, 'Please choose a venue type', 'type');
+    if (typeof b.type !== 'string' || !VENUE_TYPES.includes(b.type)) throw new HttpError(400, 'Choose one of the listed venue types', 'type');
+    const type = b.type;
+
     const cityId = typeof b.cityId === 'string' ? parseEventId(b.cityId) : b.cityId;
     if (!Number.isInteger(cityId) || cityId < 1) throw new HttpError(400, 'Please choose a city', 'cityId');
 
@@ -53,7 +61,7 @@ function createPlacesService({ db, audit, ACTIONS }) {
 
     const venue = await db.$transaction(async (tx) => {
       const created = await tx.venue.create({
-        data: { name, address, cityId, contactEmail, createdById: user.id },
+        data: { name, address, cityId, type, contactEmail, createdById: user.id },
         select: VENUE_SELECT,
       });
       await audit(user.id, ACTIONS.VENUE_CREATE, 'Venue', created.id, { name }, tx);
@@ -65,4 +73,4 @@ function createPlacesService({ db, audit, ACTIONS }) {
   return { lookups, venuesInCity, createVenue };
 }
 
-module.exports = { createPlacesService };
+module.exports = { createPlacesService, VENUE_TYPES };

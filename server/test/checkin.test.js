@@ -111,16 +111,19 @@ test('missing or unknown event is refused', async () => {
   assert.equal((await refused(() => service.checkIn(HIRA, { eventId: 55, token: qr(12) }))).status, 404);
 });
 
-test('check-in only on the event day: the day before and after the end are refused', async () => {
-  clock = new Date('2026-11-25T20:00:00+05:00');
-  assert.match((await refused(() => service.checkIn(HIRA, { eventId: 7, token: qr(12) }))).message, /opens on the day/);
-  clock = new Date('2026-11-26T23:30:00+05:00');
+test('check-in window (SRS): more than 24 hours before the start and after the end are refused', async () => {
+  clock = new Date('2026-11-25T18:59:00+05:00'); // 24 h 1 min before the 7 pm start
+  assert.match((await refused(() => service.checkIn(HIRA, { eventId: 7, token: qr(12) }))).message, /opens 24 hours before/);
+  clock = new Date('2026-11-26T23:30:00+05:00'); // after the 11 pm end
   assert.match((await refused(() => service.checkIn(HIRA, { eventId: 7, token: qr(12) }))).message, /ended/);
 });
 
-test('window: opens at midnight Pakistan time on the event day', () => {
-  assert.equal(checkWindow(EVENT, new Date('2026-11-25T23:59:00+05:00')).error, 'Check-in opens on the day of the event');
-  assert.equal(checkWindow(EVENT, new Date('2026-11-26T00:00:00+05:00')), null);
+test('check-in window (SRS): opens exactly 24 hours before the start', async () => {
+  assert.equal(checkWindow(EVENT, new Date('2026-11-25T18:59:59+05:00')).error, 'Check-in opens 24 hours before the event starts');
+  assert.equal(checkWindow(EVENT, new Date('2026-11-25T19:00:00+05:00')), null);
+  clock = new Date('2026-11-25T20:00:00+05:00'); // the evening before: allowed now
+  const { status } = await service.checkIn(HIRA, { eventId: 7, token: qr(12) });
+  assert.equal(status, 200);
 });
 
 // ---------- Attendee list (TC-ATT-05) ----------
