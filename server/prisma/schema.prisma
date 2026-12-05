@@ -206,6 +206,7 @@ model Ticket {
   reminderSentAt DateTime?    @db.Timestamptz(3)
   createdAt      DateTime     @default(now()) @db.Timestamptz(3)
   payment        Payment?
+  certificate    Certificate?
 
   @@unique([userId, eventId])
   @@index([eventId])
@@ -220,4 +221,14 @@ model Payment {
   status    PaymentStatus @default(PENDING)
   reference String
   createdAt DateTime      @default(now()) @db.Timestamptz(3)
+}
+
+// Certificate of attendance (CERT-01 to CERT-03). One per ticket, made the first time the owner
+// downloads it; the code then never changes. The code is public (printed on the PDF), not a secret.
+model Certificate {
+  id       Int      @id @default(autoincrement())
+  ticketId Int      @unique
+  ticket   Ticket   @relation(fields: [ticketId], references: [id])
+  code     String   @unique
+  issuedAt DateTime @default(now()) @db.Timestamptz(3)
 }

@@ -18,6 +18,8 @@ import AdminDashboard from './pages/dashboard/AdminDashboard';
 import ForgotPassword from './pages/password/ForgotPassword';
 import ResetPassword from './pages/password/ResetPassword';
 import ChangePassword from './pages/password/ChangePassword';
+import CertificateDownload from './pages/certificates/CertificateDownload';
+import VerifyCertificate from './pages/certificates/VerifyCertificate';
 // Ushna
 import CreateEvent from './pages/events/CreateEvent';
 import MyEvents from './pages/events/MyEvents';
@@ -27,6 +29,8 @@ import ScannerPage from './pages/checkin/ScannerPage';
 import AttendeesPage from './pages/checkin/AttendeesPage';
 // Hamza
 import CalendarPage from './pages/calendar/CalendarPage';
+import MyTicketsPage from './pages/tickets/MyTicketsPage';
+import CheckoutPage from './pages/tickets/CheckoutPage';
 import NotFound from './pages/NotFound';
 
 // "/" sends logged-in users to their dashboard and guests to the calendar.
@@ -80,6 +84,36 @@ export default function App() {
           element={
             <ProtectedRoute>
               <ChangePassword />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Zain: certificates. Downloading needs login; verifying is public (anyone can check a code). */}
+        <Route
+          path="/certificates/:ticketId"
+          element={
+            <ProtectedRoute>
+              <CertificateDownload />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/verify" element={<VerifyCertificate />} />
+        <Route path="/verify/:code" element={<VerifyCertificate />} />
+
+        {/* Hamza: tickets. Any logged-in role can book (attendees and organizers). */}
+        <Route
+          path="/tickets"
+          element={
+            <ProtectedRoute>
+              <MyTicketsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/checkout/:ticketId"
+          element={
+            <ProtectedRoute>
+              <CheckoutPage />
             </ProtectedRoute>
           }
         />

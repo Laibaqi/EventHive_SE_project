@@ -2,7 +2,7 @@
 // Upcoming tickets, past events I went to, and certificates to download.
 // Tickets come from Huzaifa's GET /api/tickets/mine (PR #27). Certificate links come from Zain
 // and "used" tickets from Ushna's check-in, so those sections stay empty until they're in.
-// TODO: add a "Show my QR codes" link here once Hamza's My tickets page is merged.
+// "Show my QR codes" opens Hamza's My tickets page (/tickets).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
@@ -56,7 +56,14 @@ export default function AttendeeDashboard() {
       {error && <div className="eh-alert">{error}</div>}
 
       <section className="eh-panel">
-        <h2 className="eh-panel__title">My upcoming tickets</h2>
+        <div className="eh-page__head">
+          <h2 className="eh-panel__title">My upcoming tickets</h2>
+          {ready && data.upcoming.length > 0 && (
+            <Link to="/tickets" className="eh-btn eh-btn--small eh-btn--ghost">
+              Show my QR codes
+            </Link>
+          )}
+        </div>
         {!error && data === null && <p className="eh-muted">Loading your tickets…</p>}
         {data === 'unavailable' && <p className="eh-muted">You don't have any tickets yet. Tickets arrive in the next update.</p>}
         {ready && data.upcoming.length === 0 && (
@@ -115,9 +122,10 @@ export default function AttendeeDashboard() {
               {data.certificates.map((t) => (
                 <li key={t.id} className="eh-list__item">
                   <span className="eh-list__title">{t.event.title}</span>
-                  <a className="eh-btn eh-btn--small" href={certificateUrl(t)} target="_blank" rel="noreferrer">
+                  {/* Zain's page (/certificates/<id>) fetches the PDF with the login token and saves it. */}
+                  <Link className="eh-btn eh-btn--small" to={certificateUrl(t)}>
                     Download
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

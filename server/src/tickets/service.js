@@ -9,6 +9,7 @@
 
 const { HttpError } = require('../auth/errors');
 const { signTicket } = require('../lib/qr');
+const { certificateLink } = require('../certificates/link');
 
 // A ticket in either of these states holds a seat.
 const ACTIVE = ['PENDING', 'BOOKED'];
@@ -62,7 +63,7 @@ function createTicketService({
 
           const event = await tx.event.findUnique({
             where: { id: eventId },
-            select: { id: true, status: true, capacity: true, endAt: true },
+            select: { id: true, status: true, capacity: true, endAt: true, organizerId: true },
           });
           if (!event || event.status !== 'PUBLISHED') {
             throw new HttpError(404, 'Event not found', null);
@@ -70,10 +71,16 @@ function createTicketService({
           if (event.endAt && event.endAt <= now()) {
             throw new HttpError(409, 'This event has already ended', null);
           }
+          if (event.organizerId === user.id) {
+            throw new HttpError(403, "You can't book a ticket for your own event", null);
+          }
 
           const tier = await tx.ticketTier.findUnique({ where: { id: tierId } });
           if (!tier || tier.eventId !== eventId) {
             throw new HttpError(400, 'Choose a valid ticket type for this event', 'tierId');
+          }
+          if (tier.type === 'SPECIAL_GUEST') {
+            throw new HttpError(400, 'Special Guest tickets are by invitation only', 'tierId');
           }
 
           const existing = await tx.ticket.findUnique({
@@ -153,7 +160,7 @@ function createTicketService({
       async (tx) => {
         const ticket = await tx.ticket.findUnique({
           where: { id: ticketId },
-          include: { payment: true, tier: true },
+          include: { payment: true, tier: true, event: { select: { status: true, endAt: true } } },
         });
         if (!ticket || ticket.userId !== user.id) {
           throw new HttpError(404, 'Ticket not found', null);
@@ -161,6 +168,12 @@ function createTicketService({
 
         if (ticket.status === 'BOOKED' && ticket.payment && ticket.payment.status === 'PAID') {
           return { ticket, alreadyPaid: true };
+        }
+        if (ticket.event.status !== 'PUBLISHED') {
+          throw new HttpError(409, 'This event was cancelled, so this ticket cannot be paid', null);
+        }
+        if (ticket.event.endAt && ticket.event.endAt <= now()) {
+          throw new HttpError(409, 'This event has already ended', null);
         }
         if (ticket.status !== 'PENDING' || !ticket.payment) {
           throw new HttpError(409, 'This ticket does not need payment', null);
@@ -228,7 +241,13 @@ function createTicketService({
         },
       },
     });
-    return { status: 200, body: { tickets } };
+    // Zain: each ticket also says whether its certificate can be downloaded (checked in, event ended).
+    // certificate is { url } when ready, otherwise null. Laiba's dashboard shows the link.
+    const at = now();
+    return {
+      status: 200,
+      body: { tickets: tickets.map((ticket) => ({ ...ticket, certificate: certificateLink(ticket, at) })) },
+    };
   }
 
   return { book, pay, listMine };
