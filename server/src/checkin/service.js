@@ -56,7 +56,12 @@ function createCheckinService({ store, audit, ACTIONS, verifyTicket, qrMessage, 
       throw already(fresh ? fresh.checkedInAt : at);
     }
 
-    await audit(user.id, ACTIONS.CHECKED_IN, 'Ticket', ticket.id, { eventId });
+    // NFR-08: the check-in is already saved. A failing audit write must not turn it into an error.
+    try {
+      await audit(user.id, ACTIONS.CHECKED_IN, 'Ticket', ticket.id, { eventId });
+    } catch (err) {
+      console.error('[checkin] audit failed for ticket', ticket.id, err.message);
+    }
     return {
       status: 200,
       body: {

@@ -158,3 +158,13 @@ test('TC-ATT-CANCEL: a cancelled event refuses check-in, even for a valid ticket
   assert.equal(store.tickets[12].checkedInAt, null);
   assert.equal(audits.length, 0);
 });
+
+
+test('TC-CHK-16: a failing audit write does not undo or hide the check-in (NFR-08)', async () => {
+  const failingAudit = async () => { throw new Error('audit is down'); };
+  const svc = createCheckinService({ store, audit: failingAudit, ACTIONS, verifyTicket, qrMessage, now: () => clock });
+  const { status, body } = await svc.checkIn(HIRA, { eventId: 7, token: qr(12) });
+  assert.equal(status, 200);
+  assert.equal(body.checkedIn, true);
+  assert.deepEqual(store.tickets[12].checkedInAt, ON_THE_DAY);
+});
