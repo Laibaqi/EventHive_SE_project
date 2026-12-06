@@ -149,3 +149,12 @@ test('attendee list: an event with no tickets gives 0 / 0', async () => {
   assert.deepEqual(body.totals, { checkedIn: 0, total: 0 });
   assert.deepEqual(body.attendees, []);
 });
+
+test('TC-ATT-CANCEL: a cancelled event refuses check-in, even for a valid ticket (Laiba, Sprint 2)', async () => {
+  store.findEvent = async (id) => (id === 7 ? { ...EVENT, status: 'CANCELLED' } : null);
+  const err = await refused(() => service.checkIn(HIRA, { eventId: 7, token: qr(12) }));
+  assert.equal(err.status, 400);
+  assert.equal(err.message, 'This event was cancelled, so check-in is closed');
+  assert.equal(store.tickets[12].checkedInAt, null);
+  assert.equal(audits.length, 0);
+});

@@ -149,6 +149,22 @@ const templates = {
     return { subject: `Ticket cancelled: ${d.eventTitle}`, html: l.html, text: l.text };
   },
 
+  // Laiba (Sprint 2): sent to every ticket holder when the organizer cancels the event.
+  // Extra data: reason (may be empty), paid (true if the ticket had been paid).
+  eventCancelled: (d) => {
+    const l = layout({
+      title: 'This event is cancelled',
+      greeting: `Hello ${d.name || 'there'},`,
+      intro: `The organizer has cancelled ${d.eventTitle}. Your ticket will not be needed and its QR code will no longer work.`,
+      details: [...ticketDetails(d), ...(d.reason ? [['Organizer\'s note', d.reason]] : [])],
+      buttons: d.link ? [{ label: 'View my tickets', url: d.link }] : [],
+      note: d.paid
+        ? 'Payments in EventHive are test payments for now, so no real money was taken. Contact the organizer if you have questions.'
+        : 'You do not need to do anything. Contact the organizer if you have questions.',
+    });
+    return { subject: `Event cancelled: ${d.eventTitle}`, html: l.html, text: l.text };
+  },
+
   // Sent once, about 24 hours before the event starts.
   eventReminder: (d) => {
     const l = layout({

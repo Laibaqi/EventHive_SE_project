@@ -7,6 +7,7 @@
 const { HttpError } = require('../auth/errors');
 const { checkPublish, checkTiers, checkPublishedEdit } = require('./rules');
 const { cleanEventInput } = require('./input');
+const { holdsSeat } = require('../tickets/hold');
 
 // What one event looks like in replies: the event plus its genre, venue, city and tiers.
 const EVENT_INCLUDE = {
@@ -18,7 +19,7 @@ const EVENT_INCLUDE = {
 
 const idAndName = { select: { id: true, name: true } };
 
-function createEventService({ db, audit, ACTIONS, now = () => new Date() }) {
+function createEventService({ db, audit, ACTIONS, notifyEventCancelled = () => {}, now = () => new Date() }) {
   const loadEvent = (id) => db.event.findUnique({ where: { id }, include: EVENT_INCLUDE });
 
   function clean(body) {
@@ -85,6 +86,7 @@ function createEventService({ db, audit, ACTIONS, now = () => new Date() }) {
   // PATCH /api/events/:id: save changes. Only the fields that were sent are checked.
   async function update(user, id, body) {
     const event = await findOwned(user, id);
+    if (event.status === 'CANCELLED') throw new HttpError(409, "A cancelled event can't be edited", null);
     const data = clean(body);
 
     if (event.status === 'PUBLISHED') {
@@ -118,6 +120,7 @@ function createEventService({ db, audit, ACTIONS, now = () => new Date() }) {
   async function publish(user, id) {
     const event = await findOwned(user, id);
     if (event.status === 'PUBLISHED') throw new HttpError(400, 'This event is already published', null);
+    if (event.status === 'CANCELLED') throw new HttpError(409, "A cancelled event can't be published again", null);
 
     // checkPublish needs to know if the genre is retired, so load the full genre row.
     const genre = event.genreId ? await db.genre.findUnique({ where: { id: event.genreId } }) : null;
@@ -167,16 +170,55 @@ function createEventService({ db, audit, ACTIONS, now = () => new Date() }) {
     return counts;
   }
 
-  // GET /api/events/:id: published events are public; a draft is shown only to its owner.
-  // Everyone else gets 404, so they can't even tell the draft exists.
+  // GET /api/events/:id: published (and cancelled) events are public; a draft is shown only to
+  // its owner. Everyone else gets 404, so they can't even tell the draft exists.
+  // Cancelled events stay visible so ticket holders can see that, and why (Laiba, Sprint 2).
+  // seatsLeft (Laiba, Sprint 2): capacity minus booked tickets and unpaid ones still inside
+  // their 10-minute hold. Only for published events; null otherwise.
   async function getOne(user, id) {
     const event = await loadEvent(id);
     const isOwner = Boolean(user && event && event.organizerId === user.id);
-    if (!event || (event.status !== 'PUBLISHED' && !isOwner)) throw new HttpError(404, 'Event not found', null);
-    return { status: 200, body: { event } };
+    if (!event || (event.status === 'DRAFT' && !isOwner)) throw new HttpError(404, 'Event not found', null);
+    let seatsLeft = null;
+    if (event.status === 'PUBLISHED' && Number.isInteger(event.capacity)) {
+      const taken = await db.ticket.count({ where: { eventId: id, ...holdsSeat(now()) } });
+      seatsLeft = Math.max(0, event.capacity - taken);
+    }
+    return { status: 200, body: { event: { ...event, seatsLeft } } };
   }
 
-  return { create, update, publish, listMine, getOne };
+  // POST /api/events/:id/cancel  { reason? }  (Laiba, Sprint 2)
+  // Only the organizer, only a published event that hasn't ended. The event becomes CANCELLED:
+  // it leaves the calendar, nobody can book, pay or check in, and every ticket holder is emailed.
+  // Tickets are kept as they are, so attendees see "Event cancelled" on their dashboard.
+  // Unpaid payments are marked FAILED (payments are a mock, so no money needs refunding).
+  async function cancel(user, id, body) {
+    const event = await findOwned(user, id);
+    if (event.status === 'CANCELLED') throw new HttpError(409, 'This event is already cancelled', null);
+    if (event.status !== 'PUBLISHED') throw new HttpError(409, 'Only a published event can be cancelled', null);
+    if (event.endAt && new Date(event.endAt) <= now()) throw new HttpError(409, 'This event has already ended', null);
+
+    const raw = body && typeof body === 'object' ? body.reason : undefined;
+    if (raw !== undefined && raw !== null && typeof raw !== 'string') throw new HttpError(400, 'Reason must be text', 'reason');
+    const reason = (raw || '').trim() || null;
+    if (reason && reason.length > 300) throw new HttpError(400, 'Reason can be at most 300 characters', 'reason');
+
+    const at = now();
+    await db.$transaction(async (tx) => {
+      await tx.event.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: at, cancelReason: reason } });
+      await tx.payment.updateMany({ where: { status: 'PENDING', ticket: { eventId: id } }, data: { status: 'FAILED' } });
+      await audit(user.id, ACTIONS.EVENT_CANCELLED, 'Event', id, { title: event.title, reason }, tx);
+    });
+
+    // Emails go out in the background; a failed email never undoes the cancel (NFR-08).
+    Promise.resolve()
+      .then(() => notifyEventCancelled(id))
+      .catch((err) => console.error('notifyEventCancelled failed:', err.message));
+
+    return { status: 200, body: { event: await loadEvent(id) } };
+  }
+
+  return { create, update, publish, listMine, getOne, cancel };
 }
 
 module.exports = { createEventService, EVENT_INCLUDE };

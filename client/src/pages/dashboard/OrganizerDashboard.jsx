@@ -11,7 +11,7 @@ import { formatPKT } from '../../lib/authRules';
 import { eventCounts } from '../../lib/dashboardData';
 import '../../styles/auth.css';
 
-const STATUS_LABEL = { DRAFT: 'Draft', PUBLISHED: 'Published' };
+const STATUS_LABEL = { DRAFT: 'Draft', PUBLISHED: 'Published', CANCELLED: 'Cancelled' };
 
 // Ushna's reply shape isn't fixed yet: accept [..] or { events: [..] }.
 const toList = (data) => (Array.isArray(data) ? data : (data && data.events) || []);
@@ -101,8 +101,8 @@ export default function OrganizerDashboard() {
                   {showCounts && <td data-label="Checked in">{dash(eventCounts(e).checkedIn)}</td>}
                   <td data-label="Actions">
                     <span className="eh-actions">
-                      <Link to={`/events/${e.id}/edit`}>Edit</Link>
-                      {e.status === 'PUBLISHED' && <Link to={`/events/${e.id}`}>View</Link>}
+                      {e.status !== 'CANCELLED' && <Link to={`/events/${e.id}/edit`}>Edit</Link>}
+                      {e.status !== 'DRAFT' && <Link to={`/events/${e.id}`}>View</Link>}
                     </span>
                   </td>
                 </tr>

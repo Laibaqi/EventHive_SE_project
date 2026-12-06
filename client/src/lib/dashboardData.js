@@ -30,6 +30,8 @@ export function hasEnded(event, now = new Date()) {
 // Words for a ticket's state (CHCK-02: valid, used, event cancelled).
 export function ticketState(ticket) {
   if (ticket.event && ticket.event.status === 'CANCELLED') return 'Event cancelled';
+  // An unpaid ticket whose 10-minute hold ran out (its payment is FAILED) - Laiba, Sprint 2.
+  if (ticket.status === 'CANCELLED' && ticket.payment && ticket.payment.status === 'FAILED') return 'Not paid in time';
   if (ticket.status === 'CANCELLED') return 'Cancelled';
   if (ticket.checkedInAt) return 'Used';
   if (ticket.status === 'BOOKED') return 'Valid';

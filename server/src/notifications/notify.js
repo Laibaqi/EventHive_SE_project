@@ -95,6 +95,29 @@ function createNotifier({
     }
   }
 
+  // Laiba (Sprint 2): "Event cancelled" email to every ticket holder of one event.
+  // One failed email doesn't stop the others. Returns { sent, failed }.
+  async function notifyEventCancelled(eventId) {
+    const result = { sent: 0, failed: 0 };
+    try {
+      const tickets = await store.findEventTicketHolders(eventId);
+      for (const ticket of tickets) {
+        if (!ticket.user) continue;
+        const sent = await sendEmail('eventCancelled', ticket.user.email, {
+          ...emailData(ticket),
+          reason: ticket.event && ticket.event.cancelReason,
+          paid: Boolean(ticket.payment && ticket.payment.status === 'PAID'),
+        }).catch((err) => ({ ok: false, error: err.message }));
+        if (sent && sent.ok) result.sent++;
+        else result.failed++;
+      }
+    } catch (err) {
+      log.error(`[notify] event ${eventId} cancellation emails failed: ${err.message}`);
+      result.error = err.message;
+    }
+    return result;
+  }
+
   // NOTF-02: one reminder per ticket, for events starting in the next `windowHours`.
   // Each ticket is "claimed" in the database first (reminderSentAt set only if still empty),
   // so two overlapping runs can never send the same reminder twice. If the email fails,
@@ -129,7 +152,7 @@ function createNotifier({
     return result;
   }
 
-  return { notifyTicketBooked, notifyTicketCancelled, sendDueReminders, emailData, startsIn };
+  return { notifyTicketBooked, notifyTicketCancelled, notifyEventCancelled, sendDueReminders, emailData, startsIn };
 }
 
 // ---------- Real wiring (Prisma, real email). Tests use createNotifier() with fakes instead. ----------
@@ -179,5 +202,6 @@ module.exports = {
   ACTIVE_STATUSES,
   notifyTicketBooked: (id) => liveNotifier().notifyTicketBooked(id),
   notifyTicketCancelled: (id) => liveNotifier().notifyTicketCancelled(id),
+  notifyEventCancelled: (id) => liveNotifier().notifyEventCancelled(id),
   sendDueReminders: (opts) => liveNotifier().sendDueReminders(opts),
 };
