@@ -40,7 +40,9 @@ export default function EventDetails() {
   const isDraft = event.status === 'DRAFT';
   const isCancelled = event.status === 'CANCELLED';
   const ended = hasEnded(event);
-  const canCancel = isOwner && event.status === 'PUBLISHED' && !ended;
+  // SRS: an event can be cancelled only more than 24 hours before it starts.
+  const tooLateToCancel = Boolean(event.startAt) && new Date(event.startAt).getTime() - Date.now() <= 24 * 60 * 60 * 1000;
+  const canCancel = isOwner && event.status === 'PUBLISHED' && !ended && !tooLateToCancel;
   const notice = cancelledNow ? 'Event cancelled. Everyone with a ticket is being emailed.' : location.state?.notice;
 
   async function cancelEvent() {
@@ -110,9 +112,14 @@ export default function EventDetails() {
         )}
       </header>
 
+      {isOwner && event.status === 'PUBLISHED' && !ended && tooLateToCancel && (
+        <p className="muted">This event starts within 24 hours, so it can no longer be cancelled.</p>
+      )}
+
       {confirming && (
         <section className="event-card event-cancel-panel" aria-labelledby="cancel-title">
           <h2 id="cancel-title">Cancel this event?</h2>
+          <p className="muted">Events can only be cancelled more than 24 hours before they start.</p>
           <p>
             It will be removed from the calendar, nobody can book or check in, and everyone with a ticket gets an
             email. This can't be undone.

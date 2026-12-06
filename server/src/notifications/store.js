@@ -56,11 +56,11 @@ function prismaNotificationStore(prisma) {
         ? (await prisma.ticket.updateMany({ where: { id, reminderSentAt: null }, data: { reminderSentAt: at } })).count === 1
         : false,
 
-    // Laiba (Sprint 2): everyone holding a ticket (booked or unpaid) for one event.
+    // Laiba: confirmed (BOOKED) ticket holders of one event, for the cancellation notice (NOTF-04).
     findEventTicketHolders: async (eventId) =>
       ready()
         ? prisma.ticket.findMany({
-            where: { eventId: Number(eventId), status: { in: ['BOOKED', 'PENDING'] } },
+            where: { eventId: Number(eventId), status: 'BOOKED' },
             include: { ...TICKET_INCLUDE, payment: { select: { status: true } } },
             orderBy: { id: 'asc' },
           })
