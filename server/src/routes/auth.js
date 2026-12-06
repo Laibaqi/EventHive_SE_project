@@ -23,7 +23,7 @@ const handle = (fn) => async (req, res, next) => {
 };
 
 // ---- Laiba: sign-up, OTP, login, logout, me ----
-router.post('/register', handle((req) => register(req.body, deps)));
+router.post('/register', authLimiter, handle((req) => register(req.body, deps)));
 router.post('/verify-otp', authLimiter, handle((req) => verifyOtp(req.body, deps)));
 router.post('/resend-otp', authLimiter, handle((req) => resendOtp(req.body, deps)));
 router.post('/login', authLimiter, handle(async (req) => ({ status: 200, body: await login(req.body, deps) })));
