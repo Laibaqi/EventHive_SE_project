@@ -37,3 +37,10 @@ export function splitByDate(tickets, now = new Date()) {
   const past = tickets.filter((t) => hasEnded(t.event, now)).sort((a, b) => startOf(b) - startOf(a));
   return { upcoming, past };
 }
+
+// Laiba (Sprint 2): unpaid tickets hold a seat for 10 minutes from booking (server: tickets/hold.js).
+export const HOLD_MINUTES = 10;
+export function holdEndsAt(ticket) {
+  if (!ticket || ticket.status !== 'PENDING' || !ticket.createdAt) return null;
+  return new Date(new Date(ticket.createdAt).getTime() + HOLD_MINUTES * 60000);
+}

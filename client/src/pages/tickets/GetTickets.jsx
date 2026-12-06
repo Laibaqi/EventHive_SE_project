@@ -47,7 +47,10 @@ export default function GetTickets({ event, isOwner }) {
   }, [needsCheck, event.id]);
 
   const myTicket = checking ? null : mine.ticket;
-  const showBook = canBook && !myTicket;
+  // A ticket whose 10-minute hold ran out (CANCELLED) doesn't stop booking again (Laiba, Sprint 2).
+  const holdRanOut = myTicket && myTicket.status === 'CANCELLED';
+  const soldOut = event.seatsLeft === 0;
+  const showBook = canBook && !soldOut && (!myTicket || holdRanOut);
   const busy = bookingTierId !== null;
 
   async function book(tier) {
@@ -101,15 +104,18 @@ export default function GetTickets({ event, isOwner }) {
       )}
 
       {isPublished && ended && <p className="tickets-note">This event has ended.</p>}
+      {canBook && soldOut && !(myTicket && !holdRanOut) && <p className="tickets-note">Sold out: no seats left.</p>}
 
       {myTicket && myTicket.status === 'PENDING' && (
         <p className="tickets-note">
-          You have a ticket waiting for payment. <Link to={`/checkout/${myTicket.id}`}>Pay now</Link>
+          You have a ticket waiting for payment. Pay within 10 minutes of booking or the seat is released.{' '}
+          <Link to={`/checkout/${myTicket.id}`}>Pay now</Link>
         </p>
       )}
       {myTicket && myTicket.status === 'CANCELLED' && (
         <p className="tickets-note">
-          Your ticket for this event was cancelled. <Link to="/tickets">My tickets</Link>
+          Your earlier booking wasn't paid within 10 minutes, so the seat was released.{' '}
+          {soldOut ? 'There are no seats left now.' : 'You can book again below.'}
         </p>
       )}
       {myTicket && myTicket.status !== 'PENDING' && myTicket.status !== 'CANCELLED' && (

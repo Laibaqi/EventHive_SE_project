@@ -40,7 +40,7 @@ function live() {
     const { createEventService } = require('./service');
     const { createPlacesService } = require('./places');
     services = {
-      events: createEventService({ db, audit, ACTIONS }),
+      events: createEventService({ db, audit, ACTIONS, notifyEventCancelled: require('../notifications/notify').notifyEventCancelled }),
       places: createPlacesService({ db, audit, ACTIONS }),
     };
   }

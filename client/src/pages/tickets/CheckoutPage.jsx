@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { TIER_LABELS, formatPrice, formatRange } from '../events/eventFormat';
-import { canPay, placeText, ticketPrice, ticketStatus } from './ticketFormat';
+import { HOLD_MINUTES, canPay, holdEndsAt, placeText, ticketPrice, ticketStatus } from './ticketFormat';
 import './tickets.css';
 
 export default function CheckoutPage() {
@@ -121,6 +121,16 @@ export default function CheckoutPage() {
             <dd>{formatPrice(amount)}</dd>
           </div>
         </dl>
+
+        {holdEndsAt(ticket) && (
+          <p className="tickets-note">
+            Your seat is held for {HOLD_MINUTES} minutes, until{' '}
+            <strong>
+              {holdEndsAt(ticket).toLocaleTimeString('en-PK', { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit' })}
+            </strong>{' '}
+            (PKT). After that it goes back on sale and you would need to book again.
+          </p>
+        )}
 
         <p className="tickets-test-note">This is a test payment: no real money is charged.</p>
 

@@ -60,8 +60,8 @@ export default function MyEvents() {
           {events.map((event) => (
             <li key={event.id} className="event-list-item">
               <div className="event-list-main">
-                <span className={event.status === 'PUBLISHED' ? 'event-badge published' : 'event-badge draft'}>
-                  {event.status === 'PUBLISHED' ? 'Published' : 'Draft'}
+                <span className={`event-badge ${{ PUBLISHED: 'published', CANCELLED: 'cancelled' }[event.status] || 'draft'}`}>
+                  {{ PUBLISHED: 'Published', CANCELLED: 'Cancelled' }[event.status] || 'Draft'}
                 </span>
                 <h2 className="event-list-title">{event.title || 'Untitled event'}</h2>
                 <p className="muted event-list-meta">
@@ -70,9 +70,11 @@ export default function MyEvents() {
                 </p>
               </div>
               <div className="event-actions">
-                <Link to={`/events/${event.id}/edit`} className="event-button-secondary">
-                  Edit
-                </Link>
+                {event.status !== 'CANCELLED' && (
+                  <Link to={`/events/${event.id}/edit`} className="event-button-secondary">
+                    Edit
+                  </Link>
+                )}
                 <Link to={`/events/${event.id}`} className="event-button-secondary">
                   View
                 </Link>

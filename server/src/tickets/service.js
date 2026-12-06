@@ -10,9 +10,9 @@
 const { HttpError } = require('../auth/errors');
 const { signTicket } = require('../lib/qr');
 const { certificateLink } = require('../certificates/link');
+const { holdsSeat, isHoldExpired, releaseExpiredHolds, HOLD_EXPIRED_MESSAGE } = require('./hold');
 
-// A ticket in either of these states holds a seat.
-const ACTIVE = ['PENDING', 'BOOKED'];
+// A BOOKED ticket, or a PENDING one still inside its 10-minute hold, holds a seat (see hold.js).
 
 // A positive whole number, or null (so "abc", "0", "-3" and "1.5" are all refused).
 function toId(value) {
@@ -83,21 +83,27 @@ function createTicketService({
             throw new HttpError(400, 'Special Guest tickets are by invitation only', 'tierId');
           }
 
+          // One ticket per user per event. A ticket whose 10-minute hold ran out (CANCELLED,
+          // or PENDING past its time) doesn't count: the user may book again (Laiba, Sprint 2).
           const existing = await tx.ticket.findUnique({
             where: { userId_eventId: { userId: user.id, eventId } },
-            select: { id: true },
+            select: { id: true, status: true, createdAt: true },
           });
-          if (existing) throw new HttpError(409, 'You already have a ticket for this event', null);
+          const rebook = existing && (existing.status === 'CANCELLED' || isHoldExpired(existing, now()));
+          if (existing && !rebook) throw new HttpError(409, 'You already have a ticket for this event', null);
+
+          // Give back the seats of unpaid tickets whose hold ran out, before counting.
+          await releaseExpiredHolds(tx, { eventId }, now());
 
           // Whole-event capacity (all tiers together).
           const capacity = event.capacity ?? 0;
-          const taken = await tx.ticket.count({ where: { eventId, status: { in: ACTIVE } } });
+          const taken = await tx.ticket.count({ where: { eventId, ...holdsSeat(now()) } });
           if (taken >= capacity) throw new HttpError(409, 'Sold out', null);
 
           // Per-tier limit (optional).
           if (tier.limit != null) {
             const tierTaken = await tx.ticket.count({
-              where: { tierId, status: { in: ACTIVE } },
+              where: { tierId, ...holdsSeat(now()) },
             });
             if (tierTaken >= tier.limit) {
               throw new HttpError(409, 'This ticket type is sold out', 'tierId');
@@ -105,9 +111,21 @@ function createTicketService({
           }
 
           const free = tier.price === 0;
-          const created = await tx.ticket.create({
-            data: { eventId, tierId, userId: user.id, status: free ? 'BOOKED' : 'PENDING' },
-          });
+          const status = free ? 'BOOKED' : 'PENDING';
+          let created;
+          if (rebook) {
+            // The table allows one row per user per event, so the old row is reused: new tier,
+            // new hold time, no old QR, and its failed payment row is removed.
+            await tx.payment.deleteMany({ where: { ticketId: existing.id } });
+            created = await tx.ticket.update({
+              where: { id: existing.id },
+              data: { tierId, status, createdAt: now(), qrToken: null, checkedInAt: null, reminderSentAt: null },
+            });
+          } else {
+            created = await tx.ticket.create({
+              data: { eventId, tierId, userId: user.id, status },
+            });
+          }
 
           if (!free) {
             await tx.payment.create({
@@ -175,6 +193,13 @@ function createTicketService({
         if (ticket.event.endAt && ticket.event.endAt <= now()) {
           throw new HttpError(409, 'This event has already ended', null);
         }
+        // 10-minute hold (Laiba, Sprint 2): too late to pay; the seat goes back on sale.
+        // Returned (not thrown) so the release is saved before the error is sent.
+        if (ticket.status === 'CANCELLED') throw new HttpError(409, HOLD_EXPIRED_MESSAGE, null);
+        if (ticket.status === 'PENDING' && isHoldExpired(ticket, now())) {
+          await releaseExpiredHolds(tx, { id: ticket.id }, now());
+          return { expired: true };
+        }
         if (ticket.status !== 'PENDING' || !ticket.payment) {
           throw new HttpError(409, 'This ticket does not need payment', null);
         }
@@ -200,6 +225,7 @@ function createTicketService({
       },
       { maxWait: 5000, timeout: 10000 },
     );
+    if (result.expired) throw new HttpError(409, HOLD_EXPIRED_MESSAGE, null);
 
     if (!result.alreadyPaid) {
       await record(user, 'TICKET_PAID', result.ticket, {
@@ -219,6 +245,8 @@ function createTicketService({
   // (There is no cancel: the client decided attendees cannot cancel their own tickets.)
   // ---------------------------------------------------------------------------
   async function listMine(user) {
+    // Unpaid tickets whose 10-minute hold ran out show as cancelled, not "Waiting for payment".
+    await releaseExpiredHolds(db, { userId: user.id }, now());
     const tickets = await db.ticket.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: 'desc' },

@@ -128,6 +128,7 @@ model Venue {
 enum EventStatus {
   DRAFT
   PUBLISHED
+  CANCELLED // Laiba (Sprint 2): set by POST /api/events/:id/cancel
 }
 
 model Event {
@@ -147,6 +148,8 @@ model Event {
   endAt       DateTime?   @db.Timestamptz(3)
   capacity    Int? // 1 to 500
   status      EventStatus @default(DRAFT)
+  cancelledAt  DateTime?   @db.Timestamptz(3)
+  cancelReason String? // shown on the event page and in the cancellation email
   createdAt   DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
 

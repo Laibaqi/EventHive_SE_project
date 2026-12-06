@@ -28,6 +28,9 @@ function createCheckinService({ store, audit, ACTIONS, verifyTicket, qrMessage, 
       throw new HttpError(403, "Only this event's organizer can check people in", null);
     }
 
+    // The event was cancelled (Laiba, Sprint 2): nobody is checked in any more.
+    if (event.status === 'CANCELLED') throw new HttpError(400, 'This event was cancelled, so check-in is closed', null);
+
     // 2. The QR code: real EventHive signature, and for THIS event.
     const result = verifyTicket(b.token, { eventId });
     if (!result.ok) throw new HttpError(400, qrMessage(result), 'token');

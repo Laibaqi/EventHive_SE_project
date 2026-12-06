@@ -100,6 +100,7 @@
 .eh-pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 1.5px solid var(--eh-text); }
 .eh-pill--published { background: var(--eh-ok-bg); color: var(--eh-ok); border-color: var(--eh-ok); }
 .eh-pill--draft { background: #f3f4f6; color: var(--eh-muted); border-color: var(--eh-muted); }
+.eh-pill--cancelled { background: #fef2f2; color: #b91c1c; border-color: #b91c1c; }
 
 /* ticket lists on the attendee dashboard */
 .eh-list { list-style: none; margin: 8px 0 0; padding: 0; }

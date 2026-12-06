@@ -6,7 +6,7 @@ const { createEventService } = require('../src/events/service');
 const { createPlacesService } = require('../src/events/places');
 const { cleanEventInput } = require('../src/events/input');
 
-const ACTIONS = { EVENT_CREATE: 'EVENT_CREATE', EVENT_EDIT: 'EVENT_EDIT', EVENT_PUBLISHED: 'EVENT_PUBLISHED', VENUE_CREATE: 'VENUE_CREATE' };
+const ACTIONS = { EVENT_CREATE: 'EVENT_CREATE', EVENT_EDIT: 'EVENT_EDIT', EVENT_PUBLISHED: 'EVENT_PUBLISHED', EVENT_CANCELLED: 'EVENT_CANCELLED', VENUE_CREATE: 'VENUE_CREATE' };
 const NOW = new Date('2026-11-14T10:00:00+05:00');
 const HIRA = { id: 3, role: 'ORGANIZER' }; // our organizer
 const BILAL = { id: 4, role: 'ORGANIZER' }; // another organizer
@@ -49,6 +49,11 @@ function fakeDb() {
       },
     },
     ticket: {
+      // Enough of Prisma's count for seats left: { eventId, OR: [{ status }, { status, createdAt: { gt } }] }.
+      async count({ where }) {
+        const one = (t, w) => (w.status === undefined || t.status === w.status) && (!w.createdAt || t.createdAt > w.createdAt.gt);
+        return s.tickets.filter((t) => t.eventId === where.eventId && (!where.OR || where.OR.some((w) => one(t, w)))).length;
+      },
       // Enough of Prisma's groupBy for the organizer dashboard counts.
       async groupBy({ where }) {
         const rows = s.tickets.filter((t) => where.eventId.in.includes(t.eventId)
@@ -58,6 +63,9 @@ function fakeDb() {
         for (const t of rows) byEvent.set(t.eventId, (byEvent.get(t.eventId) || 0) + 1);
         return [...byEvent].map(([eventId, n]) => ({ eventId, _count: { _all: n } }));
       },
+    },
+    payment: {
+      async updateMany({ where, data }) { s.paymentUpdates = [...(s.paymentUpdates || []), { where, data }]; return { count: 0 }; },
     },
     ticketTier: {
       async deleteMany({ where }) { s.tiers = s.tiers.filter((t) => t.eventId !== where.eventId); },
@@ -349,4 +357,86 @@ test('TC-VEN-03: the event and the venue list include the venue type', async () 
   assert.equal(body.event.venue.type, 'HALL');
   const list = await places.venuesInCity('2');
   assert.equal(list.body.venues[0].type, 'HALL');
+});
+
+// ---------- Seats left and cancelling an event (Laiba, Sprint 2) ----------
+
+test('TC-SEATS-01: seats left = capacity minus booked tickets and unpaid ones still inside 10 minutes', async () => {
+  const id = await publishedEvent();
+  const cap = db.s.events.find((e) => e.id === id).capacity;
+  const minutesAgo = (m) => new Date(NOW.getTime() - m * 60000);
+  db.s.tickets.push(
+    { eventId: id, status: 'BOOKED', createdAt: minutesAgo(60) },
+    { eventId: id, status: 'PENDING', createdAt: minutesAgo(3) }, // still held
+    { eventId: id, status: 'PENDING', createdAt: minutesAgo(11) }, // hold ran out: seat is free
+    { eventId: id, status: 'CANCELLED', createdAt: minutesAgo(30) },
+    { eventId: 999, status: 'BOOKED', createdAt: minutesAgo(1) },
+  );
+  const { body } = await events.getOne(null, id);
+  assert.equal(body.event.seatsLeft, cap - 2);
+});
+
+test('TC-SEATS-02: seats left is null for a draft (owner view)', async () => {
+  const { body: created } = await events.create(HIRA, { title: 'Half done' });
+  const { body } = await events.getOne(HIRA, created.event.id);
+  assert.equal(body.event.seatsLeft, null);
+});
+
+test('TC-CANCEL-01: the organizer cancels a published event with a reason; it is logged and attendees are emailed', async () => {
+  const notified = [];
+  events = createEventService({ db, audit: async (a, action) => db.s.audits.push({ action }), ACTIONS, now: () => NOW, notifyEventCancelled: (id) => notified.push(id) });
+  const id = await publishedEvent();
+  const { status, body } = await events.cancel(HIRA, id, { reason: '  Venue flooded  ' });
+  assert.equal(status, 200);
+  assert.equal(body.event.status, 'CANCELLED');
+  assert.equal(body.event.cancelReason, 'Venue flooded');
+  assert.deepEqual(body.event.cancelledAt, NOW);
+  assert.ok(db.s.audits.some((a) => a.action === 'EVENT_CANCELLED'));
+  assert.deepEqual(db.s.paymentUpdates[0], { where: { status: 'PENDING', ticket: { eventId: id } }, data: { status: 'FAILED' } });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(notified, [id]);
+});
+
+test('TC-CANCEL-02: a reason is optional', async () => {
+  const id = await publishedEvent();
+  const { body } = await events.cancel(HIRA, id, {});
+  assert.equal(body.event.status, 'CANCELLED');
+  assert.equal(body.event.cancelReason, null);
+});
+
+test('TC-CANCEL-03: another organizer cannot cancel it (403)', async () => {
+  const id = await publishedEvent();
+  const err = await refused(() => events.cancel(BILAL, id, {}));
+  assert.equal(err.status, 403);
+});
+
+test('TC-CANCEL-04: a draft, an already cancelled event and an ended event cannot be cancelled', async () => {
+  const draft = (await events.create(HIRA, { title: 'Draft only' })).body.event.id;
+  assert.equal((await refused(() => events.cancel(HIRA, draft, {}))).message, 'Only a published event can be cancelled');
+
+  const id = await publishedEvent();
+  await events.cancel(HIRA, id, {});
+  assert.equal((await refused(() => events.cancel(HIRA, id, {}))).message, 'This event is already cancelled');
+
+  const other = await publishedEvent();
+  const later = createEventService({ db, audit: async () => {}, ACTIONS, now: () => new Date('2030-01-01T00:00:00Z') });
+  assert.equal((await refused(() => later.cancel(HIRA, other, {}))).message, 'This event has already ended');
+});
+
+test('TC-CANCEL-05: a reason over 300 characters, or not text, is refused', async () => {
+  const id = await publishedEvent();
+  const long = await refused(() => events.cancel(HIRA, id, { reason: 'x'.repeat(301) }));
+  assert.equal(long.field, 'reason');
+  const notText = await refused(() => events.cancel(HIRA, id, { reason: 42 }));
+  assert.equal(notText.message, 'Reason must be text');
+});
+
+test('TC-CANCEL-06: a cancelled event stays public (no seats), but cannot be edited or published again', async () => {
+  const id = await publishedEvent();
+  await events.cancel(HIRA, id, {});
+  const { body } = await events.getOne(null, id);
+  assert.equal(body.event.status, 'CANCELLED');
+  assert.equal(body.event.seatsLeft, null);
+  assert.equal((await refused(() => events.update(HIRA, id, { description: 'New text' }))).status, 409);
+  assert.equal((await refused(() => events.publish(HIRA, id))).status, 409);
 });

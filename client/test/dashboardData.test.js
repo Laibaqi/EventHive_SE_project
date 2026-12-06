@@ -91,3 +91,8 @@ test('venueTypeLabel turns the enum into words', () => {
   assert.equal(venueTypeLabel('OPEN_GROUND'), 'Open ground');
   assert.equal(venueTypeLabel(undefined), '');
 });
+
+test('an unpaid ticket whose 10-minute hold ran out says "Not paid in time" (Laiba, Sprint 2)', () => {
+  const t = { id: 9, status: 'CANCELLED', payment: { status: 'FAILED' }, checkedInAt: null, event: { id: 1, status: 'PUBLISHED', startAt: '2030-01-01T10:00:00Z', endAt: '2030-01-01T12:00:00Z' } };
+  assert.equal(ticketState(t), 'Not paid in time');
+});
