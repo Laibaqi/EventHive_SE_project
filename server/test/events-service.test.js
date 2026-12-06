@@ -451,3 +451,11 @@ test('TC-CANCEL-07: cancel only MORE than 24 hours before start (24h 1m yes; 24h
   const { body } = await at(start - 24 * 3600000 - 60000).cancel(HIRA, id, {});
   assert.equal(body.event.status, 'CANCELLED');
 });
+test('TC-EDT-11: a published edit logs only the fields that really changed', async () => {
+  const id = await publishedEvent();
+  const logged = [];
+  const svc = createEventService({ db, audit: async (a, action, type, targetId, details) => logged.push({ action, details }), ACTIONS, now: () => NOW });
+  const current = db.s.events.find((e) => e.id === id);
+  await svc.update(HIRA, id, { description: 'Now with fireworks.', capacity: current.capacity });
+  assert.deepEqual(logged.at(-1), { action: 'EVENT_EDIT', details: { fields: ['description'] } });
+});
