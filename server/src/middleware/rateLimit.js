@@ -11,7 +11,7 @@ const { clientIp, accountOf } = require('./clientKey');
 //     the email on every request and never hit layer 1 (password guessing across many accounts,
 //     or making us send thousands of OTP emails to different addresses).
 //
-// Apply to: login, forgot, reset, verify OTP, resend OTP, change password.
+// Apply to: register, login, forgot, reset, verify OTP, resend OTP, change password.
 const WINDOW_MS = 15 * 60 * 1000;
 const PER_ACCOUNT_LIMIT = 10;
 const PER_IP_LIMIT = 100; // roomy enough for a classroom sharing one IP
