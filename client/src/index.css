@@ -51,7 +51,11 @@ a {
 }
 
 .button {
-  display: inline-block;
+  /* inline-flex keeps the label centred in the 44px height, for links as well as buttons */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px; /* tap target on phones (TC-APP-16, NFR-19) */
   padding: 8px 16px;
   border: none;
   border-radius: 6px;
