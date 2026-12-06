@@ -1,0 +1,226 @@
+/* Ushna: check-in scanner page. Built for phones first (360 px). Every class starts with "checkin-". */
+
+.checkin {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.checkin h1 {
+  margin: 4px 0 0;
+}
+
+.checkin-back {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.checkin-when {
+  margin: 0 0 16px;
+}
+
+.checkin-card {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+/* The camera picture. Hidden until the camera starts. */
+.checkin-reader {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.checkin-reader.on {
+  margin-bottom: 12px;
+}
+
+.checkin-camera-button {
+  width: 100%;
+  padding: 14px;
+  font-size: 1.1rem;
+}
+
+.checkin-secondary {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  font: inherit;
+  cursor: pointer;
+}
+
+.checkin-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.checkin-type-row {
+  display: flex;
+  gap: 8px;
+}
+
+.checkin-type-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+
+/* The big result box: green for admitted, red for refused. */
+.checkin-result {
+  margin-bottom: 16px;
+  padding: 20px 16px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.checkin-result.ok {
+  border: 2px solid #16a34a;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.checkin-result.fail {
+  border: 2px solid var(--error);
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+.checkin-result.pending {
+  border: 2px solid var(--border);
+  background: var(--card);
+}
+
+.checkin-result-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.checkin-result-detail {
+  margin: 6px 0 0;
+  font-size: 1.1rem;
+}
+
+.checkin-next {
+  margin-top: 14px;
+  padding: 12px 28px;
+  font-size: 1.05rem;
+}
+
+.checkin-count {
+  text-align: center;
+}
+
+/* ---------- Attendee list ---------- */
+
+.attendees {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.attendees-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.attendees-header h1 {
+  margin: 4px 0 0;
+}
+
+.attendees-count {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.attendees-count strong {
+  font-size: 2rem;
+  color: var(--primary);
+}
+
+.attendees-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.attendees-filter {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  cursor: pointer;
+}
+
+.attendees-filter.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.attendees-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.attendees-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.attendees-row:last-child {
+  border-bottom: none;
+}
+
+.attendees-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.attendees-tier {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.attendees-status {
+  white-space: nowrap;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.attendees-status.in {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.attendees-status.out {
+  background: var(--bg);
+  color: var(--muted);
+}

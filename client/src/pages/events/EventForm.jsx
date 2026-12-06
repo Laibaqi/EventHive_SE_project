@@ -10,18 +10,21 @@ import { api } from '../../api';
 import {
   TIER_LABELS,
   TIER_TYPES,
+  VENUE_TYPES,
+  VENUE_TYPE_LABELS,
   eventToForm,
   formToPayload,
   formatPrice,
   formatRange,
   stepForField,
   toApiTimes,
+  venueLabel,
 } from './eventFormat';
 import './events.css';
 
 const STEPS = ['Basics', 'Where and when', 'Tickets', 'Review'];
 const NEW_VENUE = '__new';
-const emptyVenue = { name: '', address: '', contactEmail: '' };
+const emptyVenue = { name: '', address: '', type: '', contactEmail: '' };
 
 export default function EventForm({ initialEvent = null }) {
   const navigate = useNavigate();
@@ -292,7 +295,7 @@ export default function EventForm({ initialEvent = null }) {
               <option value="">{form.cityId ? 'Choose a venue' : 'Choose a city first'}</option>
               {venues.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.name}
+                  {venueLabel(v)}
                 </option>
               ))}
               {form.cityId && <option value={NEW_VENUE}>+ Add new venue</option>}
@@ -320,6 +323,24 @@ export default function EventForm({ initialEvent = null }) {
                   {fieldError(`venue.${key}`)}
                 </label>
               ))}
+              <label className="event-field">
+                <span>Venue type</span>
+                <select
+                  value={newVenue.type}
+                  onChange={(e) => {
+                    setNewVenue((v) => ({ ...v, type: e.target.value }));
+                    clearError('venue.type');
+                  }}
+                >
+                  <option value="">Choose a type</option>
+                  {VENUE_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {VENUE_TYPE_LABELS[t]}
+                    </option>
+                  ))}
+                </select>
+                {fieldError('venue.type')}
+              </label>
               {fieldError('venue.cityId')}
               {fieldError('venue.form')}
               <div className="event-actions">
@@ -459,7 +480,7 @@ export default function EventForm({ initialEvent = null }) {
             </ReviewRow>
             <ReviewRow label="Genre" onEdit={() => setStep(1)}>{genreName || notSet}</ReviewRow>
             <ReviewRow label="Venue" onEdit={() => setStep(2)}>
-              {venue ? `${venue.name}, ${venue.address}${cityName ? `, ${cityName}` : ''}` : notSet}
+              {venue ? `${venueLabel(venue)}, ${venue.address}${cityName ? `, ${cityName}` : ''}` : notSet}
             </ReviewRow>
             <ReviewRow label="Date and time" onEdit={() => setStep(2)}>
               {times.startAt ? `${formatRange(times.startAt, times.endAt)} (PKT)` : notSet}

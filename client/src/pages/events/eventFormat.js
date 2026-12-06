@@ -6,6 +6,25 @@ const TIME_ZONE = 'Asia/Karachi';
 export const TIER_TYPES = ['BASIC', 'STUDENT', 'VIP', 'SPECIAL_GUEST'];
 export const TIER_LABELS = { BASIC: 'Basic', STUDENT: 'Student', VIP: 'VIP', SPECIAL_GUEST: 'Special Guest' };
 
+// Venue types (Sprint 2, CR-01): the same 7 values as the VenueType enum on the server.
+export const VENUE_TYPES = ['INDOOR', 'OUTDOOR', 'ONLINE', 'AUDITORIUM', 'HALL', 'CONFERENCE_ROOM', 'OPEN_GROUND'];
+export const VENUE_TYPE_LABELS = {
+  INDOOR: 'Indoor',
+  OUTDOOR: 'Outdoor',
+  ONLINE: 'Online',
+  AUDITORIUM: 'Auditorium',
+  HALL: 'Hall',
+  CONFERENCE_ROOM: 'Conference room',
+  OPEN_GROUND: 'Open ground',
+};
+
+// "IBA OBS courtyard (Outdoor)"; just the name if the type is missing.
+export function venueLabel(venue) {
+  if (!venue) return '';
+  const type = VENUE_TYPE_LABELS[venue.type];
+  return type ? `${venue.name} (${type})` : venue.name;
+}
+
 const dateTimeFormat = new Intl.DateTimeFormat('en-PK', {
   timeZone: TIME_ZONE,
   weekday: 'short',

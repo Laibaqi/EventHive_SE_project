@@ -20,7 +20,7 @@ function fakeDb() {
     audits: [],
     cities: [{ id: 1, name: 'Karachi', active: true }, { id: 2, name: 'Lahore', active: true }, { id: 5, name: 'Quetta', active: false }],
     genres: [{ id: 1, name: 'Music', retired: false }, { id: 9, name: 'Old', retired: true }],
-    venues: [{ id: 3, name: 'Alhamra', address: 'The Mall', cityId: 2 }, { id: 4, name: 'Expo Karachi', address: 'University Rd', cityId: 1 }],
+    venues: [{ id: 3, name: 'Alhamra', address: 'The Mall', cityId: 2, type: 'HALL' }, { id: 4, name: 'Expo Karachi', address: 'University Rd', cityId: 1, type: 'HALL' }],
   };
   let ids = { event: 1, tier: 1, venue: 10, clock: 0 };
   const byId = (list, id) => list.find((x) => x.id === id) ?? null;
@@ -308,14 +308,15 @@ test('venues for a city; a missing or bad cityId is refused', async () => {
   assert.equal((await refused(() => places.venuesInCity('abc'))).field, 'cityId');
 });
 
-test('adding a venue: needs a name, an address and an active city', async () => {
-  assert.equal((await refused(() => places.createVenue(HIRA, { address: 'x', cityId: 1 }))).field, 'name');
-  assert.equal((await refused(() => places.createVenue(HIRA, { name: 'Hall', address: 'x', cityId: 5 }))).field, 'cityId');
-  assert.equal((await refused(() => places.createVenue(HIRA, { name: 'Hall', address: 'x', cityId: 1, contactEmail: 'nope' }))).field, 'contactEmail');
+test('adding a venue: needs a name, an address, a type and an active city', async () => {
+  assert.equal((await refused(() => places.createVenue(HIRA, { address: 'x', cityId: 1, type: 'HALL' }))).field, 'name');
+  assert.equal((await refused(() => places.createVenue(HIRA, { name: 'Hall', address: 'x', cityId: 5, type: 'HALL' }))).field, 'cityId');
+  assert.equal((await refused(() => places.createVenue(HIRA, { name: 'Hall', address: 'x', cityId: 1, type: 'HALL', contactEmail: 'nope' }))).field, 'contactEmail');
 
-  const { status, body } = await places.createVenue(HIRA, { name: ' New Hall ', address: 'Clifton', cityId: 1 });
+  const { status, body } = await places.createVenue(HIRA, { name: ' New Hall ', address: 'Clifton', cityId: 1, type: 'OUTDOOR' });
   assert.equal(status, 201);
   assert.equal(body.venue.name, 'New Hall');
+  assert.equal(body.venue.type, 'OUTDOOR');
   assert.equal(db.s.audits.at(-1).action, 'VENUE_CREATE');
 });
 
@@ -325,4 +326,27 @@ test('numbers sent as text are accepted; bad dates are refused', () => {
   assert.equal(cleanEventInput({ capacity: '50' }).data.capacity, 50);
   assert.equal(cleanEventInput({ startAt: 'tomorrow' }).field, 'startAt');
   assert.equal(cleanEventInput({ title: '   ' }).data.title, null);
+});
+
+// ---------- Venue type (Sprint 2, CR-01) ----------
+
+test('TC-VEN-01: adding a venue without a type is refused', async () => {
+  const err = await refused(() => places.createVenue(HIRA, { name: 'Courtyard', address: 'IBA', cityId: 1 }));
+  assert.equal(err.status, 400);
+  assert.equal(err.field, 'type');
+  assert.match(err.message, /venue type/);
+});
+
+test('TC-VEN-02: a venue type that is not allowed is refused', async () => {
+  for (const type of ['BEACH', 'indoor', 42, ['HALL']]) {
+    const err = await refused(() => places.createVenue(HIRA, { name: 'Courtyard', address: 'IBA', cityId: 1, type }));
+    assert.equal(err.field, 'type');
+  }
+});
+
+test('TC-VEN-03: the event and the venue list include the venue type', async () => {
+  const { body } = await events.create(HIRA, { venueId: 3 });
+  assert.equal(body.event.venue.type, 'HALL');
+  const list = await places.venuesInCity('2');
+  assert.equal(list.body.venues[0].type, 'HALL');
 });

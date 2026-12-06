@@ -438,3 +438,9 @@
     grid-column: auto;
   }
 }
+
+/* Venue type badge next to the venue name (Sprint 2) */
+.event-venue-type {
+  margin-left: 8px;
+  vertical-align: middle;
+}

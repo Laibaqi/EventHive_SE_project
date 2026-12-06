@@ -11,7 +11,7 @@ const { cleanEventInput } = require('./input');
 // What one event looks like in replies: the event plus its genre, venue, city and tiers.
 const EVENT_INCLUDE = {
   genre: { select: { id: true, name: true } },
-  venue: { select: { id: true, name: true, address: true } },
+  venue: { select: { id: true, name: true, address: true, type: true } },
   city: { select: { id: true, name: true } },
   tiers: { orderBy: { id: 'asc' }, select: { id: true, type: true, price: true, limit: true } },
 };

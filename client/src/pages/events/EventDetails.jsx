@@ -2,7 +2,7 @@
 // Drafts are only visible to their owner (the API sends 404 to everyone else).
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { formatRange } from './eventFormat';
+import { VENUE_TYPE_LABELS, formatRange } from './eventFormat';
 import { useEvent } from './useEvent';
 import GetTickets from '../tickets/GetTickets';
 import './events.css';
@@ -50,9 +50,21 @@ export default function EventDetails() {
           <h1>{event.title || 'Untitled event'}</h1>
         </div>
         {isOwner && (
-          <Link to={`/events/${event.id}/edit`} className="button">
-            Edit
-          </Link>
+          <div className="event-actions">
+            {!isDraft && (
+              <>
+                <Link to={`/events/${event.id}/attendees`} className="event-button-secondary">
+                  Attendees
+                </Link>
+                <Link to={`/events/${event.id}/checkin`} className="event-button-secondary">
+                  Check-in
+                </Link>
+              </>
+            )}
+            <Link to={`/events/${event.id}/edit`} className="button">
+              Edit
+            </Link>
+          </div>
         )}
       </header>
 
@@ -66,7 +78,12 @@ export default function EventDetails() {
           <h2>Where</h2>
           {event.venue ? (
             <>
-              <p>{event.venue.name}</p>
+              <p>
+                {event.venue.name}
+                {VENUE_TYPE_LABELS[event.venue.type] && (
+                  <span className="event-badge genre event-venue-type">{VENUE_TYPE_LABELS[event.venue.type]}</span>
+                )}
+              </p>
               <p className="muted">
                 {event.venue.address}
                 {event.city ? `, ${event.city.name}` : ''}
