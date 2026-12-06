@@ -440,3 +440,14 @@ test('TC-CANCEL-06: a cancelled event stays public (no seats), but cannot be edi
   assert.equal((await refused(() => events.update(HIRA, id, { description: 'New text' }))).status, 409);
   assert.equal((await refused(() => events.publish(HIRA, id))).status, 409);
 });
+
+test('TC-CANCEL-07: cancel only MORE than 24 hours before start (24h 1m yes; 24h 0m and 23h 59m no)', async () => {
+  const id = await publishedEvent(); // starts 1 Dec, 7 pm PKT
+  const start = new Date('2026-12-01T19:00:00+05:00').getTime();
+  const at = (ms) => createEventService({ db, audit: async () => {}, ACTIONS, now: () => new Date(ms) });
+  const msg = 'An event can only be cancelled more than 24 hours before it starts';
+  assert.equal((await refused(() => at(start - 23 * 3600000 - 59 * 60000).cancel(HIRA, id, {}))).message, msg);
+  assert.equal((await refused(() => at(start - 24 * 3600000).cancel(HIRA, id, {}))).message, msg);
+  const { body } = await at(start - 24 * 3600000 - 60000).cancel(HIRA, id, {});
+  assert.equal(body.event.status, 'CANCELLED');
+});

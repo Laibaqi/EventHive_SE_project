@@ -19,6 +19,9 @@ const EVENT_INCLUDE = {
 
 const idAndName = { select: { id: true, name: true } };
 
+// SRS: an event can be cancelled only MORE than 24 hours before it starts (24h 1m: yes, 24h or less: no).
+const CANCEL_NOTICE_MS = 24 * 60 * 60 * 1000;
+
 function createEventService({ db, audit, ACTIONS, notifyEventCancelled = () => {}, now = () => new Date() }) {
   const loadEvent = (id) => db.event.findUnique({ where: { id }, include: EVENT_INCLUDE });
 
@@ -188,7 +191,7 @@ function createEventService({ db, audit, ACTIONS, notifyEventCancelled = () => {
   }
 
   // POST /api/events/:id/cancel  { reason? }  (Laiba, Sprint 2)
-  // Only the organizer, only a published event that hasn't ended. The event becomes CANCELLED:
+  // Only the organizer, only a published event, and only up to 24 hours before it starts (team rule). The event becomes CANCELLED:
   // it leaves the calendar, nobody can book, pay or check in, and every ticket holder is emailed.
   // Tickets are kept as they are, so attendees see "Event cancelled" on their dashboard.
   // Unpaid payments are marked FAILED (payments are a mock, so no money needs refunding).
@@ -197,6 +200,9 @@ function createEventService({ db, audit, ACTIONS, notifyEventCancelled = () => {
     if (event.status === 'CANCELLED') throw new HttpError(409, 'This event is already cancelled', null);
     if (event.status !== 'PUBLISHED') throw new HttpError(409, 'Only a published event can be cancelled', null);
     if (event.endAt && new Date(event.endAt) <= now()) throw new HttpError(409, 'This event has already ended', null);
+    if (event.startAt && new Date(event.startAt).getTime() - now().getTime() <= CANCEL_NOTICE_MS) {
+      throw new HttpError(409, 'An event can only be cancelled more than 24 hours before it starts', null);
+    }
 
     const raw = body && typeof body === 'object' ? body.reason : undefined;
     if (raw !== undefined && raw !== null && typeof raw !== 'string') throw new HttpError(400, 'Reason must be text', 'reason');
