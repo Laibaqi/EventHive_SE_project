@@ -101,6 +101,10 @@ function createEventService({ db, audit, ACTIONS, notifyEventCancelled = () => {
       for (const field of Object.keys(data)) {
         if (field !== 'description' && field !== 'capacity') delete data[field];
       }
+      // The form always sends both fields; drop the ones that did not change,
+      // so EVENT_EDIT lists only real changes (TC-EDT-11).
+      if ('capacity' in data && data.capacity === event.capacity) delete data.capacity;
+      if ('description' in data && data.description === event.description) delete data.description;
     }
 
     await checkLinks(data);
