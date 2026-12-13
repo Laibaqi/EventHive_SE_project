@@ -8,6 +8,7 @@ import { dashboardFor } from '../auth/dashboards';
 
 const guestLinks = [
   { to: '/calendar', label: 'Calendar' },
+  { to: '/verify', label: 'Verify certificate' },
   { to: '/login', label: 'Log in' },
   { to: '/register', label: 'Sign up' },
 ];
@@ -17,6 +18,7 @@ const roleLinks = {
     { to: '/dashboard/attendee', label: 'Dashboard' },
     { to: '/tickets', label: 'My tickets' },
     { to: '/calendar', label: 'Calendar' },
+    { to: '/verify', label: 'Verify certificate' },
   ],
   ORGANIZER: [
     { to: '/dashboard/organizer', label: 'Dashboard' },
@@ -24,10 +26,12 @@ const roleLinks = {
     { to: '/events/mine', label: 'My events' },
     { to: '/tickets', label: 'My tickets' },
     { to: '/calendar', label: 'Calendar' },
+    { to: '/verify', label: 'Verify certificate' },
   ],
   ADMIN: [
     { to: '/dashboard/admin', label: 'Dashboard' },
     { to: '/calendar', label: 'Calendar' },
+    { to: '/verify', label: 'Verify certificate' },
   ],
 };
 
