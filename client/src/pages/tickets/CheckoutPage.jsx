@@ -140,7 +140,7 @@ export default function CheckoutPage() {
           </p>
         )}
 
-        <p className="tickets-test-note">Demo payment: a form will open in a new tab where you can enter test card details. No real money is charged.</p>
+
 
         {payError && (
           <p className="tickets-error" role="alert">
