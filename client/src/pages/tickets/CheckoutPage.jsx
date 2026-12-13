@@ -78,9 +78,17 @@ export default function CheckoutPage() {
   const { event } = ticket;
   const amount = ticketPrice(ticket);
 
+  const PAYMENT_FORM_URL = import.meta.env.VITE_PAYMENT_FORM_URL;
+
   async function pay() {
     setPayError('');
     setPaying(true);
+
+    // Open the demo payment form first, straight from the click, so the browser doesn't block the new tab.
+    if (PAYMENT_FORM_URL) {
+      window.open(PAYMENT_FORM_URL, '_blank', 'noopener,noreferrer');
+    }
+
     try {
       await api.post(`/api/tickets/${ticket.id}/pay`);
       // replace: Back from My tickets shouldn't come back to a finished checkout.
@@ -132,7 +140,7 @@ export default function CheckoutPage() {
           </p>
         )}
 
-        <p className="tickets-test-note">This is a test payment: no real money is charged.</p>
+        <p className="tickets-test-note">Demo payment: a form will open in a new tab where you can enter test card details. No real money is charged.</p>
 
         {payError && (
           <p className="tickets-error" role="alert">
