@@ -10,6 +10,7 @@ const venueRoutes = require('./routes/venues');
 const ticketRoutes = require('./routes/tickets');
 const certificateRoutes = require('./routes/certificates');
 const checkinRoutes = require('./routes/checkin');
+const cronRoutes = require('./routes/cron');
 const errorHandler = require('./middleware/error');
 
 const app = express();
@@ -33,6 +34,7 @@ app.use('/api/lookups', lookupRoutes);
 app.use('/api/venues', venueRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/checkin', checkinRoutes);
+app.use('/api/cron', cronRoutes); // reminder sweep for an external pinger (CRON_SECRET)
 
 app.use((req, res) => res.status(404).json({ error: 'Not found', field: null }));
 app.use(errorHandler);

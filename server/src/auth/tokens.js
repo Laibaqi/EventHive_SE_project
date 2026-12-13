@@ -4,7 +4,8 @@
 
 const jwt = require('jsonwebtoken');
 
-const SESSION_MINUTES = 60;
+// Default 60. Set JWT_SESSION_MINUTES in Railway (e.g. 720 = 12 hours) for a long event day.
+const SESSION_MINUTES = Number(process.env.JWT_SESSION_MINUTES) > 0 ? Number(process.env.JWT_SESSION_MINUTES) : 60;
 
 function secret() {
   const s = process.env.JWT_SECRET;
