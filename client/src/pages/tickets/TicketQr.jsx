@@ -35,10 +35,6 @@ export default function TicketQr({ ticket }) {
           <p className="tickets-code">
             Ticket code: <code>{ticket.shortCode}</code>
           </p>
-          <p className="tickets-qr-hint">
-            If the QR code can't be scanned, read this 6-character code to the organizer. It works once, only
-            for this event.
-          </p>
         </>
       ) : (
         <p className="tickets-code">
