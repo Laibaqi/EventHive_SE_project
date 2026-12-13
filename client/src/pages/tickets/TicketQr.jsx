@@ -1,5 +1,6 @@
 // Hamza: a ticket's QR code and its "Download ticket" button (CHCK-02).
 // The QR holds the signed token from the server (TCKT-02): EH1.<ticketId>.<eventId>.<signature>.
+// Below it is the short ticket code (e.g. K7M3QX) to type by hand if the camera fails.
 import { useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 
@@ -26,11 +27,24 @@ export default function TicketQr({ ticket }) {
         className="tickets-qr-code"
         aria-label="Ticket QR code"
       />
-      <p className="tickets-qr-hint">Show this code at the entrance.</p>
-      {/* The scanner also lets the organizer type the code if the camera fails. */}
-      <p className="tickets-code">
-        Code: <code>{ticket.qrToken}</code>
-      </p>
+      <p className="tickets-qr-hint">Show this QR code at the entrance to check in.</p>
+      {/* The scanner also lets the organizer type the code if the camera fails.
+          Tickets made before short codes existed fall back to the long QR text. */}
+      {ticket.shortCode ? (
+        <>
+          <p className="tickets-code">
+            Ticket code: <code>{ticket.shortCode}</code>
+          </p>
+          <p className="tickets-qr-hint">
+            If the QR code can't be scanned, read this 6-character code to the organizer. It works once, only
+            for this event.
+          </p>
+        </>
+      ) : (
+        <p className="tickets-code">
+          Code: <code>{ticket.qrToken}</code>
+        </p>
+      )}
       <button type="button" className="tickets-button-secondary" onClick={download}>
         Download ticket
       </button>

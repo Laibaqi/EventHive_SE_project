@@ -149,6 +149,15 @@ test('TC-NOTF-09: ticket emails show the details, price and escape names', () =>
   assert.equal(formatPrice(0), 'Free');
 });
 
+test('Sprint 3: the confirmation email shows the 6-character ticket code when there is one', () => {
+  const data = { name: 'Ali', eventTitle: 'Tech Meetup', tier: 'VIP', price: 0, ticketId: 12, shortCode: 'K7M3QX' };
+  const c = templates.ticketConfirmed(data);
+  assert.ok(c.html.includes('Ticket code') && c.html.includes('K7M3QX'));
+  assert.match(c.text, /give the organizer your ticket code K7M3QX/);
+  const old = templates.ticketConfirmed({ ...data, shortCode: null });
+  assert.ok(!old.html.includes('Ticket code'));
+});
+
 test('TC-EMAIL-08: attachments are sent to Brevo as base64', async () => {
   const { sendEmail, _setFetch } = require('../src/lib/email');
   process.env.BREVO_API_KEY = 'test-key';

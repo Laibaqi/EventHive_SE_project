@@ -1,6 +1,7 @@
 // Ushna: QR check-in (Sprint 2).
 //   POST /api/checkin { eventId, token }  organizer of that event
-//     200 { checkedIn: true, ticket: { id, holderName, tier, checkedInAt } }
+//     token = the QR's signed text, or the 6-character ticket code typed by hand (e.g. K7M3QX)
+//     200 { checkedIn: true, ticket: { id, holderName, tier, shortCode, eventTitle, checkedInAt } }
 //     400 fake/other-event code, unusable ticket, outside the check-in window
 //     403 not this event's organizer · 404 event or ticket not found · 409 already checked in
 // Errors are always { error, field }. The logic is in src/checkin/service.js.

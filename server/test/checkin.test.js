@@ -12,7 +12,7 @@ const HIRA = { id: 3, role: 'ORGANIZER' }; // owns event 7
 const BILAL = { id: 4, role: 'ORGANIZER' }; // someone else
 
 // Event 7: Thu 26 Nov 2026, 7 pm – 11 pm Pakistan time.
-const EVENT = { id: 7, organizerId: 3, startAt: new Date('2026-11-26T19:00:00+05:00'), endAt: new Date('2026-11-26T23:00:00+05:00') };
+const EVENT = { id: 7, organizerId: 3, title: 'Tech Expo', startAt: new Date('2026-11-26T19:00:00+05:00'), endAt: new Date('2026-11-26T23:00:00+05:00') };
 const ON_THE_DAY = new Date('2026-11-26T18:30:00+05:00');
 
 let store, audits, clock, service;
@@ -20,14 +20,18 @@ beforeEach(() => {
   audits = [];
   clock = ON_THE_DAY;
   const tickets = {
-    12: { id: 12, eventId: 7, checkedInAt: null, usable: true, holderName: 'Ali Raza', tier: 'BASIC' },
-    13: { id: 13, eventId: 7, checkedInAt: null, usable: false, holderName: 'Sara', tier: 'VIP' }, // cancelled
-    20: { id: 20, eventId: 8, checkedInAt: null, usable: true, holderName: 'Other', tier: 'BASIC' },
+    12: { id: 12, eventId: 7, checkedInAt: null, usable: true, holderName: 'Ali Raza', tier: 'BASIC', shortCode: 'K7M3QX' },
+    13: { id: 13, eventId: 7, checkedInAt: null, usable: false, holderName: 'Sara', tier: 'VIP', shortCode: 'SARA22' }, // cancelled
+    20: { id: 20, eventId: 8, checkedInAt: null, usable: true, holderName: 'Other', tier: 'BASIC', shortCode: 'WXYZ88' },
   };
   store = {
     tickets,
     findEvent: async (id) => (id === 7 ? { ...EVENT } : id === 8 ? { ...EVENT, id: 8 } : null),
     findTicket: async (id) => (tickets[id] ? { ...tickets[id] } : null),
+    findTicketByCode: async (code) => {
+      const t = Object.values(tickets).find((x) => x.shortCode === code);
+      return t ? { ...t } : null;
+    },
     listAttendees: async (eventId) =>
       Object.values(tickets)
         .filter((t) => t.eventId === eventId && t.usable)
@@ -167,4 +171,60 @@ test('TC-CHK-16: a failing audit write does not undo or hide the check-in (NFR-0
   assert.equal(status, 200);
   assert.equal(body.checkedIn, true);
   assert.deepEqual(store.tickets[12].checkedInAt, ON_THE_DAY);
+});
+
+// ---- Sprint 3: the 6-character ticket code, typed when the camera fails ----
+
+test('short code: typing the 6-character code checks the ticket in, with a full description', async () => {
+  const { status, body } = await service.checkIn(HIRA, { eventId: 7, token: 'k7m-3qx' });
+  assert.equal(status, 200);
+  assert.equal(body.ticket.id, 12);
+  assert.equal(body.ticket.holderName, 'Ali Raza');
+  assert.equal(body.ticket.tier, 'BASIC');
+  assert.equal(body.ticket.shortCode, 'K7M3QX');
+  assert.equal(body.ticket.eventTitle, 'Tech Expo');
+  assert.deepEqual(store.tickets[12].checkedInAt, ON_THE_DAY);
+  assert.equal(audits.length, 1);
+});
+
+test('short code: the QR still works and its answer also names the event and code', async () => {
+  const { body } = await service.checkIn(HIRA, { eventId: 7, token: qr(12) });
+  assert.equal(body.ticket.eventTitle, 'Tech Expo');
+  assert.equal(body.ticket.shortCode, 'K7M3QX');
+});
+
+test('short code: QR then typed code is refused as already checked in (409)', async () => {
+  await service.checkIn(HIRA, { eventId: 7, token: qr(12) });
+  const err = await refused(() => service.checkIn(HIRA, { eventId: 7, token: 'K7M3QX' }));
+  assert.equal(err.status, 409);
+});
+
+test('short code: an unknown code is 404 and says which code', async () => {
+  const err = await refused(() => service.checkIn(HIRA, { eventId: 7, token: 'ZZZZZZ' }));
+  assert.equal(err.status, 404);
+  assert.match(err.message, /ZZZZZZ/);
+});
+
+test("short code: another event's ticket code is refused", async () => {
+  const err = await refused(() => service.checkIn(HIRA, { eventId: 7, token: 'WXYZ88' }));
+  assert.equal(err.status, 400);
+  assert.match(err.message, /different event/);
+  assert.equal(store.tickets[20].checkedInAt, null);
+});
+
+test('short code: a cancelled or unpaid ticket is refused', async () => {
+  const err = await refused(() => service.checkIn(HIRA, { eventId: 7, token: 'SARA22' }));
+  assert.equal(err.status, 400);
+});
+
+test('short code: another organizer cannot use it (403)', async () => {
+  const err = await refused(() => service.checkIn(BILAL, { eventId: 7, token: 'K7M3QX' }));
+  assert.equal(err.status, 403);
+});
+
+test('short code: a tampered QR token is still refused as invalid, not treated as a code', async () => {
+  const token = qr(12).slice(0, -1) + (qr(12).endsWith('A') ? 'B' : 'A');
+  const err = await refused(() => service.checkIn(HIRA, { eventId: 7, token }));
+  assert.equal(err.status, 400);
+  assert.match(err.message, /not valid/);
 });

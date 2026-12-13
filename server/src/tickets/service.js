@@ -9,6 +9,7 @@
 
 const { HttpError } = require('../auth/errors');
 const { signTicket } = require('../lib/qr');
+const { uniqueShortCode } = require('./shortCode');
 const { certificateLink } = require('../certificates/link');
 const { holdsSeat, isHoldExpired, releaseExpiredHolds, HOLD_EXPIRED_MESSAGE } = require('./hold');
 
@@ -121,9 +122,16 @@ function createTicketService({
               where: { id: existing.id },
               data: { tierId, status, createdAt: now(), qrToken: null, checkedInAt: null, reminderSentAt: null },
             });
+            // Older rows may have no short code yet; the same row keeps its code otherwise.
+            if (!created.shortCode) {
+              created = await tx.ticket.update({
+                where: { id: created.id },
+                data: { shortCode: await uniqueShortCode(tx.ticket) },
+              });
+            }
           } else {
             created = await tx.ticket.create({
-              data: { eventId, tierId, userId: user.id, status },
+              data: { eventId, tierId, userId: user.id, status, shortCode: await uniqueShortCode(tx.ticket) },
             });
           }
 

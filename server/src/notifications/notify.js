@@ -47,6 +47,7 @@ function createNotifier({
       tier: ticket.tier ? TIER_NAMES[ticket.tier.type] || ticket.tier.type : '',
       price: ticket.tier ? ticket.tier.price : 0,
       ticketId: ticket.id,
+      shortCode: ticket.shortCode || null,
       link: ticketsLink,
     };
   }

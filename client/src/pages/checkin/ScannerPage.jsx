@@ -1,6 +1,6 @@
 // Ushna: check-in scanner (Sprint 2, CHCK-01, CHCK-03). /events/:id/checkin
 // The organizer opens this on their phone, scans each attendee's QR code with the camera
-// (html5-qrcode), or types the code if the camera fails. Each scan calls POST /api/checkin
+// (html5-qrcode), or types the 6-character ticket code (e.g. K7M3QX) if the camera fails. Each scan calls POST /api/checkin
 // and shows a big green "Checked in ✅" or a red box with the reason.
 // The camera only works over HTTPS (the live site) or on localhost.
 
@@ -42,7 +42,11 @@ export default function ScannerPage() {
       setResult({
         ok: true,
         title: 'Checked in ✅',
-        detail: [t.holderName, TIER_LABELS[t.tier] || t.tier].filter(Boolean).join(' · '),
+        detail: [t.holderName, TIER_LABELS[t.tier] ? `${TIER_LABELS[t.tier]} ticket` : t.tier]
+          .filter(Boolean)
+          .join(' · '),
+        // Second line: which event and which ticket, so the organizer can confirm at a glance.
+        more: [t.eventTitle, t.shortCode && `Ticket code ${t.shortCode}`].filter(Boolean).join(' · '),
       });
       setCount((c) => c + 1);
       setTyped('');
@@ -132,6 +136,7 @@ export default function ScannerPage() {
         <div className={result.ok ? 'checkin-result ok' : 'checkin-result fail'} role="status" aria-live="assertive">
           <p className="checkin-result-title">{result.title}</p>
           {result.detail && <p className="checkin-result-detail">{result.detail}</p>}
+          {result.more && <p className="checkin-result-detail">{result.more}</p>}
           <button type="button" className="button checkin-next" onClick={next}>
             Scan next
           </button>
@@ -161,12 +166,13 @@ export default function ScannerPage() {
         <label className="checkin-label" htmlFor="checkin-code">
           Or type the ticket code
         </label>
+        <p className="muted checkin-help">The 6-character code under the attendee's QR code, for example K7M3QX.</p>
         <div className="checkin-type-row">
           <input
             id="checkin-code"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
-            placeholder="EH1.12.3.…"
+            placeholder="K7M3QX"
             autoComplete="off"
             autoCapitalize="off"
             spellCheck="false"

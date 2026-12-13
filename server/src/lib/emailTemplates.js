@@ -120,7 +120,7 @@ const templates = {
     return { subject: `New event to review: ${eventTitle}`, html: l.html, text: l.text };
   },
   // ---------- Sprint 2: tickets (Alishah, NOTF-01 / NOTF-03) ----------
-  // Shared data: { name, eventTitle, when, venue, city, tier, price, ticketId, link }
+  // Shared data: { name, eventTitle, when, venue, city, tier, price, ticketId, shortCode, link }
   // `when` is already Pakistan time text, e.g. "Sat, 28 Nov 2026, 7:00 pm".
 
   // Sent when a ticket is booked. The QR code is attached as a PNG.
@@ -131,7 +131,9 @@ const templates = {
       intro: `Your ticket for ${d.eventTitle} is confirmed.`,
       details: ticketDetails(d),
       buttons: d.link ? [{ label: 'View my tickets', url: d.link }] : [],
-      note: 'Your QR code is attached to this email and is also on your My tickets page. Show it at the entrance to check in.',
+      note: d.shortCode
+        ? `Your QR code is attached to this email and is also on your My tickets page. Show it at the entrance to check in. If it can't be scanned, give the organizer your ticket code ${d.shortCode}.`
+        : 'Your QR code is attached to this email and is also on your My tickets page. Show it at the entrance to check in.',
     });
     return { subject: `Ticket confirmed: ${d.eventTitle}`, html: l.html, text: l.text };
   },
@@ -193,6 +195,8 @@ function ticketDetails(d) {
     ['Ticket type', d.tier],
     ['Price', formatPrice(d.price)],
     ['Ticket no.', d.ticketId != null ? `#${d.ticketId}` : ''],
+    // Sprint 3: the 6-character code the organizer can type if the QR can't be scanned.
+    ['Ticket code', d.shortCode],
   ].filter(([, v]) => v !== undefined && v !== null && v !== '');
 }
 

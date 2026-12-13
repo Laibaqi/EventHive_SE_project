@@ -5,6 +5,7 @@
 const { HttpError } = require('../auth/errors');
 const { parseEventId } = require('../events/input');
 const { checkWindow } = require('./window');
+const { normalizeShortCode } = require('../tickets/shortCode');
 
 const TIME = new Intl.DateTimeFormat('en-PK', {
   timeZone: 'Asia/Karachi',
@@ -31,13 +32,21 @@ function createCheckinService({ store, audit, ACTIONS, verifyTicket, qrMessage, 
     // The event was cancelled (Laiba, Sprint 2): nobody is checked in any more.
     if (event.status === 'CANCELLED') throw new HttpError(400, 'This event was cancelled, so check-in is closed', null);
 
-    // 2. The QR code: real EventHive signature, and for THIS event.
+    // 2. The code: either the QR's signed token (real EventHive signature, for THIS event),
+    //    or the 6-character ticket code typed by hand (e.g. K7M3QX, see tickets/shortCode.js).
+    let ticket;
     const result = verifyTicket(b.token, { eventId });
-    if (!result.ok) throw new HttpError(400, qrMessage(result), 'token');
-
-    // 3. The ticket in the database.
-    const ticket = await store.findTicket(result.ticketId);
-    if (!ticket || ticket.eventId !== eventId) throw new HttpError(404, 'Ticket not found', 'token');
+    if (result.ok) {
+      // 3. The ticket in the database.
+      ticket = await store.findTicket(result.ticketId);
+      if (!ticket || ticket.eventId !== eventId) throw new HttpError(404, 'Ticket not found', 'token');
+    } else {
+      const code = result.reason === 'malformed' ? normalizeShortCode(b.token) : null;
+      if (!code) throw new HttpError(400, qrMessage(result), 'token');
+      ticket = await store.findTicketByCode(code);
+      if (!ticket) throw new HttpError(404, `No ticket has the code ${code}`, 'token');
+      if (ticket.eventId !== eventId) throw new HttpError(400, 'This ticket is for a different event.', 'token');
+    }
     if (!ticket.usable) throw new HttpError(400, 'This ticket is not valid (cancelled or not paid)', 'token');
 
     // 4. Only during the check-in window (the event day).
@@ -66,7 +75,14 @@ function createCheckinService({ store, audit, ACTIONS, verifyTicket, qrMessage, 
       status: 200,
       body: {
         checkedIn: true,
-        ticket: { id: ticket.id, holderName: ticket.holderName, tier: ticket.tier, checkedInAt: at },
+        ticket: {
+          id: ticket.id,
+          holderName: ticket.holderName,
+          tier: ticket.tier,
+          shortCode: ticket.shortCode || null,
+          eventTitle: event.title || null,
+          checkedInAt: at,
+        },
       },
     };
   }

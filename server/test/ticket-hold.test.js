@@ -48,6 +48,7 @@ function fakeDb({ capacity = 2, tickets = [], payments = [] } = {}) {
         return { count: hit.length };
       },
       count: async ({ where }) => s.tickets.filter((t) => match(t, where)).length,
+      findFirst: async ({ where }) => s.tickets.find((t) => match(t, where)) || null,
       create: async ({ data }) => {
         const t = { id: s.nextId++, createdAt: NOW, checkedInAt: null, qrToken: null, ...data };
         s.tickets.push(t);
@@ -160,4 +161,31 @@ test('TC-HOLD-08: someone with a held (not run-out) ticket still cannot book twi
   });
   const err = await refused(() => service(db).book(ALI, 1, { tierId: 10 }));
   assert.equal(err.message, 'You already have a ticket for this event');
+});
+
+// ---- Sprint 3: every ticket gets a 6-character code when it is booked ----
+
+test('short code: a new booking gets a 6-character ticket code', async () => {
+  const { s, db } = fakeDb({ capacity: 5 });
+  const { body } = await service(db).book(SARA, 1, { tierId: 11 });
+  assert.match(body.ticket.shortCode, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.equal(s.tickets.find((t) => t.id === body.ticket.id).shortCode, body.ticket.shortCode);
+});
+
+test('short code: booking again on a reused row keeps its old code', async () => {
+  const { db } = fakeDb({
+    tickets: [{ id: 1, eventId: 1, tierId: 10, userId: ALI.id, status: 'CANCELLED', createdAt: ago(30), shortCode: 'K7M3QX' }],
+    payments: [{ ticketId: 1, amount: 2000, status: 'FAILED', reference: 'MOCK-1' }],
+  });
+  const { body } = await service(db).book(ALI, 1, { tierId: 10 });
+  assert.equal(body.ticket.shortCode, 'K7M3QX');
+});
+
+test('short code: a reused row from before short codes existed gets one', async () => {
+  const { db } = fakeDb({
+    tickets: [{ id: 1, eventId: 1, tierId: 10, userId: ALI.id, status: 'CANCELLED', createdAt: ago(30) }],
+    payments: [{ ticketId: 1, amount: 2000, status: 'FAILED', reference: 'MOCK-1' }],
+  });
+  const { body } = await service(db).book(ALI, 1, { tierId: 10 });
+  assert.match(body.ticket.shortCode, /^[A-HJ-NP-Z2-9]{6}$/);
 });

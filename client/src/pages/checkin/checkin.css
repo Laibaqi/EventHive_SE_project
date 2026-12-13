@@ -224,3 +224,9 @@
   background: var(--bg);
   color: var(--muted);
 }
+
+/* Short ticket code hint under the "type the ticket code" label (Sprint 3). */
+.checkin-help {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
